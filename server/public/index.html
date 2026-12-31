@@ -41,6 +41,7 @@ h1{font-size:clamp(46px,4.95vw,104px);font-stretch:112%}
 .btn:hover{transform:translateY(3px);box-shadow:0 5px 0 var(--blue),0 10px 40px rgba(51,80,255,.7)}
 .btn:active{transform:translateY(8px);box-shadow:0 0 0 var(--blue),0 4px 30px rgba(51,80,255,.8)}
 .small{font-size:16px;color:var(--soft)}
+.under .how{grid-column:1/-1;max-width:none;font-size:16px}.last .how{max-width:44em;margin-top:26px}
 .first .hero>*{animation:in .9s 1.7s both}
 @keyframes in{from{opacity:0;transform:translateY(26px)}}
 .check{min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6vw;align-items:center;padding-block:96px 8vh}
@@ -131,7 +132,7 @@ footer{margin-top:6vh;font-size:15px;color:var(--soft);display:grid;gap:6px}foot
   <div class="grid">
     <div><h3>Your video leaves your computer</h3><p>The full video, with your face, goes through our server to Sign-Speak, whose IRIS 5 model turns it into English. Our server stores no video and no text. Sign-Speak may keep the video for 30 days or longer and use it to train AI. The app asks you to agree before the camera opens for the first time.</p></div>
     <div><h3>No Deaf signer has tested it yet</h3><p>This is a hackathon prototype. The English can be wrong, and questions or “not” are easy to lose because the check shows your hands, not your face. A little of your face or clothes may show when a hand crosses them.</p></div>
-    <div><h3>Windows will warn you</h3><p>The app isn't signed with a certificate yet, so Windows may say it doesn't recognize it. If you downloaded it from our GitHub page, choose More info, then Run anyway. The <a href="https://github.com/koushikch17/Signstroke#try-it-in-two-minutes">steps on GitHub</a> show how to check the file first.</p></div>
+    <div><h3>Windows will warn you</h3><p>The app is new and not signed with a certificate, so your browser and Windows don't know it yet. Edge: three dots next to the file, Keep, then the small arrow next to Delete, Keep anyway. Chrome: Keep. When you open it: More info, Run anyway. Please leave your protection on. The <a href="https://github.com/koushikch17/Signstroke/releases/tag/v0.1.1">release page</a> has the checksum, so you can check the file first.</p></div>
     <div><h3>Not for emergencies</h3><p>Signstroke never contacts anyone for you. Don't rely on it in an emergency or to talk with police. In the US, you can text 911 in many areas, and 988 takes texts and ASL videophone calls. It is for adults only.</p></div>
   </div>
 </section>
@@ -146,13 +147,16 @@ footer{margin-top:6vh;font-size:15px;color:var(--soft);display:grid;gap:6px}foot
 </main>
 <script>
 {
-/* The only place to change downloads. Add a Mac line here when there is a Mac build. */
+/* The only place to change downloads. The address names one version: change it with every release. service.html has it too. */
 const DOWNLOADS = [
-  {label: 'Download for Windows', url: 'https://github.com/koushikch17/Signstroke/releases/latest'},
+  {label: 'Download for Windows', url: 'https://github.com/koushikch17/Signstroke/releases/download/v0.1.1/Signstroke-Setup-0.1.1.exe'},
 ];
 const NOTE = 'Free prototype';
+const HOW = "Your browser may say it isn't commonly downloaded. In Edge: three dots, Keep, then the small arrow next to Delete, Keep anyway. When you open it: More info, Run anyway.";
+const NOTES = 'https://github.com/koushikch17/Signstroke/releases/tag/v0.1.1';
 const $ = i => document.getElementById(i), all = s => [...document.querySelectorAll(s)];
-all('[data-get]').forEach(d => { for (const x of DOWNLOADS) { const a = document.createElement('a'); a.className = 'btn'; a.href = x.url; a.textContent = x.label; d.append(a); } const n = document.createElement('span'); n.className = 'small'; n.textContent = NOTE; d.append(n); });
+all('[data-get]').forEach(d => { for (const x of DOWNLOADS) { const a = document.createElement('a'); a.className = 'btn'; a.href = x.url; a.textContent = x.label; d.append(a); } const n = document.createElement('span'); n.className = 'small'; n.textContent = NOTE; d.append(n);
+  const how = document.createElement('p'), notes = document.createElement('a'); how.className = 'small how'; how.textContent = HOW + ' '; notes.href = NOTES; notes.textContent = 'Release notes and checksum'; how.append(notes); d.after(how); });
 all('.act button').forEach(b => b.onclick = () => { $('said').textContent = b.dataset.say; });
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = t => t < .5 ? 4*t*t*t : 1 - ((2 - 2*t)**3)/2, mix = (a, b, t) => a + (b - a)*t;
 const HANDS = {"n":187,"w":244,"h":163,"cols":14};

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { WORDS } from '../../contracts/words.ts';
 import { cleanText } from '../../src/gate/index.ts';
 import { apiBase } from '../../src/main/api-base.ts';
+import { AT_LOGIN, loginItem, opensWindow } from '../../src/main/start.ts';
 import { reviewSize } from '../../src/review/size.ts';
 
 test('--api works only when not packaged', () => {
@@ -23,4 +24,12 @@ test('no empty words, no em dashes', () => {
   };
   walk(WORDS, 'WORDS');
   assert.equal(WORDS.pill.recording('space'), "Sign now. Press Space once when you're done.");
+});
+
+test('a start by a person always opens a window, a start at login only without consent', () => {
+  assert.equal(opensWindow(['Signstroke.exe'], true), true, 'installer, Start menu, desktop');
+  assert.equal(opensWindow(['Signstroke.exe', '--updated'], true), true, 'installer, over an older version');
+  assert.equal(opensWindow(['Signstroke.exe', AT_LOGIN], true), false);
+  assert.equal(opensWindow(['Signstroke.exe', AT_LOGIN], false), true, 'nobody agreed yet');
+  assert.deepEqual(loginItem(true), { openAtLogin: true, args: [AT_LOGIN] });
 });

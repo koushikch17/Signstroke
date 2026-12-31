@@ -8,6 +8,7 @@ import type { Calls } from '../../contracts/ipc.ts';
 import type { SampleId } from '../../contracts/types.ts';
 import { WORDS } from '../../contracts/words.ts';
 import { cleanText, decide } from '../gate/index.ts';
+import { loginItem, opensWindow } from './start.ts';
 import { apiBase } from './api-base.ts';
 import { createDispatcher, type Sent } from './dispatcher.ts';
 import { createEffects, type Effects } from './effects.ts';
@@ -132,7 +133,7 @@ export async function runApp({ argv, parts, userData }: AppOptions): Promise<Run
     copy: text => { parts.copy(text).catch((e: unknown) => { log('copy failed', e); }); },
     cameraSettings: () => { parts.openExternal(CAMERA_SETTINGS).catch((e: unknown) => { log('settings did not open', e); }); },
     save: s => {
-      if (app.isPackaged && s.startAtLogin !== atLogin) app.setLoginItemSettings({ openAtLogin: s.startAtLogin });
+      if (app.isPackaged && s.startAtLogin !== atLogin) app.setLoginItemSettings(loginItem(s.startAtLogin));
       if (s.consentAt !== null && !hadConsent) agreedNow = true;
       hadConsent = s.consentAt !== null; atLogin = s.startAtLogin; file.save(s);
     },
@@ -230,7 +231,7 @@ export async function runApp({ argv, parts, userData }: AppOptions): Promise<Run
   helper?.on(e => { dispatch(fromHelper(e, welcome.front())); });
   powerMonitor.on('suspend', () => { dispatch({ type: 'away' }); });
   powerMonitor.on('lock-screen', () => { dispatch({ type: 'away' }); });
-  app.on('second-instance', () => { welcome.open(); });
+  app.on('second-instance', (_e, second) => { if (opensWindow(second, ctx().settings.consentAt !== null)) welcome.open(); });
   app.on('before-quit', e => {
     e.preventDefault(); if (quitting) return;
     quitting = true; dispatch({ type: 'quit' });
@@ -239,7 +240,9 @@ export async function runApp({ argv, parts, userData }: AppOptions): Promise<Run
 
   await pill.ready;
   helper?.start();
-  if (settings.consentAt === null) welcome.open();
+  if (opensWindow(argv, settings.consentAt !== null)) welcome.open();
+  // Version 0.1.0 set the start at login without our word. True only for that old entry, and only while it is switched on in Windows.
+  if (app.isPackaged && settings.startAtLogin) { const old = app.getLoginItemSettings(); if (old.openAtLogin && old.executableWillLaunchAtLogin) app.setLoginItemSettings(loginItem(true)); }
   console.log('app ready');
   return { ctx, dispatch, press, window: windowOf, tray: template, openWelcome: () => { welcome.open(); } };
 }

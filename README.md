@@ -14,16 +14,16 @@ Made for the Sign-Speak hackathon, December 2026. Translation by Sign-Speak's IR
 
 You need 64-bit Windows and an internet connection. We tested on one Windows 11 laptop. You also need a webcam.
 
-1. Download `Signstroke-Setup-0.1.0.exe` from [Releases](https://github.com/koushikch17/Signstroke/releases). There is also a zip that runs without installing.
+1. Download `Signstroke-Setup-0.1.1.exe` from [Releases](https://github.com/koushikch17/Signstroke/releases). There is also a zip that runs without installing.
 2. Check the file. In PowerShell, in your download folder:
 
    ```powershell
-   Get-FileHash .\Signstroke-Setup-0.1.0.exe
+   Get-FileHash .\Signstroke-Setup-0.1.1.exe
    ```
 
    The result must match the line in `SHA256SUMS.txt` on the same page. Capital letters do not matter.
 3. Run it. Windows will probably warn you, see below.
-4. On the welcome screen, read the consent text and press **I agree**. The screen then says that Signstroke is ready. You can close it: the app keeps running near the clock. To see it again, use the tray icon, then **Open Signstroke**. Open Notepad, click in it, and double-press the **Windows** key. Sign when it says **Sign now**, then press **Windows** once. The bar shows how to stop, and your own camera picture like a mirror.
+4. On the welcome screen, read the consent text and press **I agree**. The screen then says that Signstroke is ready. You can close it: the app keeps running near the clock. To see it again, start Signstroke from the Start menu, or use the tray icon, then **Open Signstroke**. Open Notepad, click in it, and double-press the **Windows** key. Sign when it says **Sign now**, then press **Windows** once. The bar shows how to stop, and your own camera picture like a mirror.
 
 This copy has no sample films. The welcome screen says so. We made some with Sign-Speak's computer-made signer for our tests, and we asked Sign-Speak whether they may be public.
 
@@ -36,9 +36,10 @@ This copy has no sample films. The welcome screen says so. We made some with Sig
 
 ### The Windows warning
 
-The app is not signed with a certificate, so Windows does not know it.
+The app is new and not signed with a certificate, so your browser and Windows do not know it yet. The checksum above is your way to check that you have our file.
 
-- If your browser warns about the download, choose **Keep**.
+- **Edge** says it "isn't commonly downloaded": in the downloads list, choose the three dots next to the file, then **Keep**. Then choose the small arrow next to **Delete**, then **Keep anyway**.
+- **Chrome** may warn too: choose **Keep** in the downloads list.
 - If you see "Windows protected your PC", choose **More info**, check that the name is the file you downloaded, then **Run anyway**.
 - If there is no **Run anyway**, Windows or your company blocks the app. Please leave that protection on.
 
@@ -106,7 +107,7 @@ More in [docs/PRIVACY.md](docs/PRIVACY.md).
 
 **The product**
 - Windows only, and the installer is not signed. It was installed from the installer on one PC, ours.
-- One person, the maker, has used the installed app with their own webcam once: the English was typed in Notepad after about 29 seconds. That was shortly before the last changes to the bar, the welcome screen and the look of the review. No Deaf signer has tested it. All other tests used computer-made clips and stand-ins.
+- One person, the maker, has used the installed app with their own webcam once: the English was typed in Notepad after about 29 seconds. That was shortly before the last changes to the bar, the welcome screen and the look of the review. That recording ran into the 25-second limit and was typed without a review, which it should not have been. Version 0.1.1 corrects this. No Deaf signer has tested it. All other tests used computer-made clips and stand-ins.
 - One message at a time, up to 25 seconds. It is not live captioning.
 
 ## What was tested
@@ -119,7 +120,7 @@ All on one Windows 11 laptop, on December 31, 2026. Where a real part was replac
 | Whole app with a computer-made clip as the webcam: real recording, hand tracking, check and review. Three clips, three times each | 9 of 9 as expected | Keys and the text field were scripted. The translations were the real ones from below, sent again after 10 seconds |
 | The same, live with IRIS 5, two clips twice each | 4 of 4 right, see below | Keys and the text field were scripted |
 | Typing 660 characters in Notepad | 4 of 4 runs exact | Text came from the test |
-| The final version: recording, and the whole app from the shortcut to the typed text | 523 checks pass, and 40 more with two of the clips as the webcam | Keys, the text field, translations and most cameras were stand-ins |
+| The final version: recording, and the whole app from the shortcut to the typed text | 545 checks pass, and 40 more with two of the clips as the webcam | Keys, the text field, translations and most cameras were stand-ins |
 | Password boxes on web pages in Chrome and Edge | refused, 32 of 32 | Test pages |
 | Shortcut and typing by hand | all 9 steps pass | An earlier version of the typing helper |
 | Cutting out the hands, on two public clips in which a hand touches the face | 214 pictures looked at one by one: no eye, nose or mouth shows | Other people's clips, not our own users |

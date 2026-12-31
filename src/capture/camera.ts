@@ -123,7 +123,7 @@ function record(options: CaptureOptions, stream: MediaStream, track: MediaStream
     if (dead) throw fail('cancelled');
     if (tooShort(seconds - live)) throw fail('no_signing'); // a slip of the key, not a message
     let out: Clip;
-    try { out = { ...await remux(await new Blob(parts).arrayBuffer()), mime: 'video/mp4', cutAtEnd: cutBy(ended ?? 'key'), source }; }
+    try { out = { ...await remux(await new Blob(parts).arrayBuffer()), mime: 'video/mp4', cutAtEnd: cutBy(ended ?? 'key', seconds, size), source }; }
     catch { throw fail('bad_clip'); }
     if (dead) throw fail('cancelled');
     if (out.bytes.length > LIMITS.maxUploadBytes || tooShort(out.durationSec)) throw fail('bad_clip');

@@ -46,7 +46,14 @@ test('size and time stop', () => {
   assert.equal(cutReason(LIMITS.recordStopBytes - 1, LIMITS.maxSec - 0.1), null);
   assert.equal(cutReason(LIMITS.recordStopBytes, 3), 'size');
   assert.equal(cutReason(10, LIMITS.maxSec), 'time');
-  assert.deepEqual((['key', 'hands_low', 'time', 'size'] as const).map(cutBy), [false, false, true, true]);
+  assert.deepEqual((['key', 'hands_low', 'time', 'size'] as const).map(r => cutBy(r, 5, 10)), [false, false, true, true]);
+});
+test('a key press at the limit counts as time ran out: the review must open', () => {
+  for (const [seconds, cut] of [[LIMITS.maxSec - 2, false], [LIMITS.maxSec - 0.6, false], [LIMITS.maxSec - 0.4, true], [LIMITS.maxSec, true], [LIMITS.maxSec + 0.3, true]] as const) assert.equal(cutBy('key', seconds, 10), cut, String(seconds));
+  assert.equal(cutBy('key', 5, LIMITS.recordStopBytes), true, 'the size limit, with the key first');
+  assert.equal(cutBy('hands_low', LIMITS.maxSec - 0.1, 10), false, 'hands down: he had finished');
+});
+test('too short', () => {
   assert.equal(tooShort(LIMITS.minSec - 0.01), true);
   assert.equal(tooShort(LIMITS.minSec), false);
 });

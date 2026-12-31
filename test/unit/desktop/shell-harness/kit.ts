@@ -157,7 +157,7 @@ const INSIDE: Record<string, string> = {
     setTimeout(() => { if (performance.now() - openedAt > 500) return; window.early = true; document.getElementById('root').shadowRoot.querySelector('button.wide').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1 })); }, 100); }); void 0`,
 };
 
-export async function boot(o: { consent?: boolean } = {}): Promise<void> {
+export async function boot(o: { consent?: boolean; byPerson?: boolean } = {}): Promise<void> {
   mkdirSync(plan.userData, { recursive: true }); mkdirSync(plan.out, { recursive: true });
   if (o.consent !== false) writeFileSync(join(plan.userData, 'settings.json'), JSON.stringify({ trigger: 'win', consentAt: '2026-12-31T00:00:00.000Z', startAtLogin: false }));
   // Not use-fake-ui-for-media-stream: it answers before our own permission handlers do.
@@ -173,7 +173,7 @@ export async function boot(o: { consent?: boolean } = {}): Promise<void> {
     w.webContents.on('render-process-gone', (_g, d) => { ended.push({ page: pageName(w), reason: d.reason }); });
     w.webContents.on('console-message', e => { void report('page', { message: e.message }); });
   });
-  running = await runApp({ argv: ['electron', '.', `--api=${plan.api}`], parts, userData: plan.userData });
+  running = await runApp({ argv: ['electron', '.', `--api=${plan.api}`, ...(o.byPerson ? [] : ['--at-login'])], parts, userData: plan.userData });
   if (!app.commandLine.hasSwitch('use-fake-device-for-media-stream')) throw new Error('refusing to touch a real camera');
   await until('the helper', () => running.ctx().helper === 'up');
 }
