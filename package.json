@@ -14,12 +14,14 @@
     "build:helper": "node tools/build-helper.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/unit/**/*.test.ts\"",
-    "check": "npm run typecheck && npm test && npm run build",
+    "test:server": "node --test \"server/test/*.check.mjs\"",
+    "check": "npm run typecheck && npm test && npm run test:server && npm run build",
     "fake": "node tools/fake-server.mjs",
     "start": "npm run build && node tools/start.mjs",
     "dev": "npm run build && node tools/start.mjs --api=http://127.0.0.1:8787",
     "proof": "npm run build:helper && node tools/keys-proof.mjs",
     "e2e": "npm run build && node test/e2e/run.mjs",
+    "e2e:keys": "npm run build:helper && node test/e2e/run.mjs --only-keys",
     "dist": "npm run build:helper && npm run build && electron-builder --win nsis zip --x64 --publish never"
   },
   "devDependencies": {
@@ -41,7 +43,7 @@
       { "from": "native/bin/keys.exe", "to": "keys.exe" },
       { "from": "THIRD_PARTY_NOTICES", "to": "THIRD_PARTY_NOTICES" }
     ],
-    "win": { "target": ["nsis", "zip"] },
+    "win": { "target": ["nsis", "zip"], "icon": "tools/icon.png" },
     "nsis": { "oneClick": true, "perMachine": false },
     "linux": { "target": "dir" }
   }

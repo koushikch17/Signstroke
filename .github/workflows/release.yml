@@ -1,0 +1,119 @@
+# Builds the Windows installer and zip. A pushed v* tag also makes a DRAFT release, unless there is one already; a person publishes it by hand.
+# Started by hand, it only keeps the files with the run. Uses no Sign-Speak key.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install packages
+        run: npm ci
+      - name: Build the keyboard helper
+        run: npm run build:helper
+      - name: Types, app tests, build
+        run: npm run check
+      - name: Server tests
+        run: node --test "server/test/*.check.mjs"
+      - name: Package
+        run: npm run dist
+
+      # electron-builder only warns when a file is missing. Look in dist/ui and in the package itself.
+      - name: Check that the package is complete
+        shell: bash
+        run: |
+          app=release/win-unpacked
+          bad=0
+          need() { if [ ! -s "$1" ]; then echo "missing or empty: $1"; bad=1; fi; }
+          need "$app/Signstroke.exe"
+          need "$app/LICENSE.electron.txt"
+          need "$app/LICENSES.chromium.html"
+          need "$app/resources/keys.exe"
+          need "$app/resources/THIRD_PARTY_NOTICES"
+
+          packed=$(node node_modules/@electron/asar/bin/asar.js list "$app/resources/app.asar" | tr '\\' '/' | tr -d '\r')
+          samples=$(node -e "for (const s of JSON.parse(require('fs').readFileSync('samples/manifest.json', 'utf8'))) for (const f of [s.file, s.reply]) if (f) console.log('samples/' + f)")
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            need "dist/ui/$file"
+            if ! grep -qxF "/dist/ui/$file" <<< "$packed"; then echo "not in the package: $file"; bad=1; fi
+          done <<< "assets/hand_landmarker.task
+          assets/selfie_multiclass_256x256.tflite
+          hands-worker.js
+          mediapipe/vision_wasm_internal.js
+          mediapipe/vision_wasm_internal.wasm
+          samples/manifest.json
+          $samples"
+          exit "$bad"
+
+      # Sign-Speak keys start with s8k_. grep: 0 is found, 1 is not found, more is a fault.
+      - name: Check that no key is inside
+        shell: bash
+        run: |
+          code=0
+          grep -rlaF 's8k_' release/win-unpacked || code=$?
+          if [ "$code" -ne 1 ]; then echo "a key may be inside, or the search failed ($code)"; exit 1; fi
+
+      # GitHub turns spaces in file names into dots, and then the checksum list would name other files.
+      - name: Rename and make checksums
+        shell: bash
+        run: |
+          shopt -s nullglob
+          installer=(release/*.exe)
+          zip=(release/*.zip)
+          if [ "${#installer[@]}" -ne 1 ] || [ "${#zip[@]}" -ne 1 ]; then echo "expected one installer and one zip"; exit 1; fi
+          version=$(node -p "require('./package.json').version")
+          mkdir release/upload
+          cp "${installer[0]}" "release/upload/Signstroke-Setup-$version.exe"
+          cp "${zip[0]}" "release/upload/Signstroke-$version-win-x64.zip"
+          cd release/upload
+          sha256sum -- *.exe *.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: signstroke-windows
+          path: release/upload/
+          if-no-files-found: error
+          retention-days: 14
+
+  # Apart from the build, so that no package code ever runs with the right to write.
+  draft:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: signstroke-windows
+          path: upload
+      - name: Make a draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd upload
+          sha256sum -c SHA256SUMS.txt
+          if gh release view "$TAG" > /dev/null 2>&1; then echo "$TAG has a release already, made by hand"; exit 0; fi
+          gh release create "$TAG" --draft --verify-tag --title "Signstroke $TAG" \
+            --notes "For 64-bit Windows. The app is unsigned: compare the file with SHA256SUMS.txt before you run it. Not for emergencies or for talking with police." \
+            *.exe *.zip SHA256SUMS.txt

@@ -1,0 +1,3 @@
+@font-face { font-family: Anybody; src: url(/fonts/anybody.woff2) format("woff2"); font-weight: 100 900; font-stretch: 50% 150%; }
+@font-face { font-family: Onest; src: url(/fonts/onest.woff2) format("woff2"); font-weight: 100 900; }
+body { margin: 0; padding: 24px; background: #C9D1D3; color: #17242A; font: 16px/28px "Segoe UI", system-ui, sans-serif; }

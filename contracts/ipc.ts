@@ -13,6 +13,7 @@ export interface Calls {
   'capture:live': { in: { id: number }; out: void };
   'capture:autostop': { in: { id: number; reason: StopReason }; out: void }; // recording has stopped; capture:done follows
   'capture:done': { in: { id: number; clip: Clip; facts: CaptureFacts; frames: HandFrame[] }; out: void };
+  'capture:hands': { in: { id: number; frames: HandFrame[]; last: boolean }; out: void }; // after capture:done, while the answer is awaited: the next frames read from the clip, with masks. last: the clip ends here
   'capture:failed': { in: { id: number; code: CaptureError }; out: void };
   'notice:action': { in: { action: NoticeAction }; out: void };
   // review
@@ -36,7 +37,7 @@ export interface Events {
   'capture:cancel': { id: number };
   'review:open': {
     id: number; clip: Clip | null; translation: Translation; decision: Decision; target: Target;
-    frames: HandFrame[]; mirror: boolean; sent: boolean;
+    frames: HandFrame[]; read: HandFrame[]; readAll: boolean; mirror: boolean; sent: boolean; // read, readAll: from capture:hands
   };
   'practice:insert': { text: string }; // welcome puts it in its practice box
 }

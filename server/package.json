@@ -1,0 +1,6 @@
+{
+  "name": "signstroke-server",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" }
+}

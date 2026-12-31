@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 const req = createRequire(import.meta.url);
 const common = { bundle: true, logLevel: 'warning', sourcemap: 'linked', define: { 'process.env.NODE_ENV': '"production"' } };
 const node = { ...common, platform: 'node', format: 'cjs', target: 'node24', external: ['electron'], outExtension: { '.js': '.cjs' } };
-const web = { ...common, platform: 'browser', target: 'chrome156' };
+const web = { ...common, platform: 'browser', target: 'chrome156', external: ['/fonts/*'] };
 
 await rm('dist', { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); // Windows locks files for a moment while antivirus reads them
 await build({ ...node, entryPoints: ['src/main/index.ts'], outdir: 'dist/main' });
@@ -25,5 +25,5 @@ else console.log('note: src/hands/worker.ts does not exist yet, so no hands work
 const wasm = join(dirname(req.resolve('@mediapipe/tasks-vision')), 'wasm');
 await mkdir('dist/ui/mediapipe', { recursive: true });
 for (const f of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm']) await cp(join(wasm, f), `dist/ui/mediapipe/${f}`);
-for (const [from, to] of [['assets', 'dist/ui/assets'], ['samples', 'dist/ui/samples']]) if (existsSync(from)) await cp(from, to, { recursive: true });
+for (const [from, to] of [['assets', 'dist/ui/assets'], ['samples', 'dist/ui/samples'], ['src/ui/fonts', 'dist/ui/fonts']]) if (existsSync(from)) await cp(from, to, { recursive: true, filter: f => !f.endsWith('.mjs') }); // the scripts that made the samples stay out
 console.log('build ok');

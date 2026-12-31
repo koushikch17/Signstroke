@@ -7,7 +7,7 @@ const load = (n: string): Record<string, unknown> => JSON.parse(readFileSync(new
 const done = (raw: unknown) => { const r = fromIris(raw); assert.equal(r.status, 'done'); return r.status === 'done' ? r.translation : assert.fail(); };
 
 test('every fixture reads as expected', () => {
-  const expected: [string, number | null, number][] = [['normal', 0.86, 2], ['serious', 0.91, 2], ['low_score', 0.31, 1], ['null_score', null, 1], ['empty', null, 0], ['cut_off', 0.74, 1], ['one_block', 0.82, 1]];
+  const expected: [string, number | null, number][] = [['normal', 0.86, 2], ['serious', 0.91, 2], ['emergency', 0.93, 1], ['low_score', 0.31, 1], ['null_score', null, 1], ['empty', null, 0], ['cut_off', 0.74, 1], ['one_block', 0.82, 1]];
   for (const [name, confidence, count] of expected) {
     const raw = load(name), t = done(raw);
     assert.equal(t.text, raw.text); assert.equal(t.confidence, confidence); assert.equal(t.segments.length, count); assert.equal(t.model, 'iris.5.glance');

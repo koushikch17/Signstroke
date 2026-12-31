@@ -22,5 +22,5 @@ test('no empty words, no em dashes', () => {
     else if (typeof v === 'object' && v !== null) for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`);
   };
   walk(WORDS, 'WORDS');
-  assert.equal(WORDS.pill.recording('space'), 'Sign now. Tap Space to stop.');
+  assert.equal(WORDS.pill.recording('space'), "Sign now. Press Space once when you're done.");
 });

@@ -1,1 +1,83 @@
-html, body, main { margin: 0; height: 100%; }
+/* LIMITS.welcomeSize is 760 x 640. The look of our website: a wall of keys, and cards that are keys. The body has no background: the wall lies behind it, and html carries the colour. */
+@font-face{font-family:Anybody;src:url(/fonts/anybody.woff2) format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:block}
+@font-face{font-family:Onest;src:url(/fonts/onest.woff2) format("woff2");font-weight:100 900;font-display:block}
+:root{color-scheme:dark;--ink:#f3f1ec;--soft:#c3c4cf;--bg:#050508;--cap:#14151f;--side:#262838;--line:#7d8095;--blue:#3350ff;--sky:#9fb0ff;--key:56px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+html{background:var(--bg)}
+body{color:var(--ink);font:400 17px/1.45 Onest,"Segoe UI",system-ui,sans-serif}
+body::before,body::after{content:"";position:fixed;inset:-60px;z-index:-1;pointer-events:none;--m:conic-gradient(from 90deg at 5px 5px,#000 90deg,#0000 0);mask:var(--m) 0 0/var(--key) var(--key)}
+body::before{background:linear-gradient(#2c2f42 0 2px,#0000 2px) 0 5px/var(--key) var(--key),linear-gradient(#171923,#0e0f17 84%,#08080d 84%) 0 5px/var(--key) var(--key)}
+body::after{background:radial-gradient(46vmax 34vmax at 50% 50%,rgba(70,96,255,.85),rgba(51,80,255,.32) 45%,#0000 72%) 0 0/200% 200% no-repeat;animation:light 16s ease-in-out infinite alternate}
+@keyframes light{from{background-position:100% 100%}to{background-position:10% 85%}}
+.page{position:relative;max-width:1240px;margin:0 auto;padding:20px 26px 40px;display:grid;gap:26px 24px;align-items:stretch;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"heading heading" "consent consent" "samples samples" "practice options" "judge judge"}
+h1{grid-area:heading;margin:0 0 -6px;font:800 clamp(34px,5.6vw,66px)/.98 Anybody,"Segoe UI",sans-serif;font-stretch:118%;letter-spacing:-.025em;outline:none;text-shadow:0 0 34px #050508,0 2px 10px #050508}
+h2,.title{margin:0;padding:0;font:750 21px/1.2 Anybody,"Segoe UI",sans-serif;font-stretch:110%;letter-spacing:-.005em}
+p{margin:0}
+.note{margin-top:6px;color:var(--soft);font-size:16px;line-height:1.4}
+.card{min-width:0;padding:20px 22px;border:1px solid #2b2d3d;border-radius:22px;background:linear-gradient(#191a25,var(--cap) 60px);box-shadow:0 9px 0 var(--side),0 22px 44px rgba(0,0,0,.6)}
+.consent{grid-area:consent;display:flex;flex-direction:column;justify-content:space-between;gap:18px;background:var(--ink);border-color:#fff;color:#0a0a10;box-shadow:0 10px 0 var(--blue),0 18px 70px rgba(51,80,255,.6)}
+.words span{display:block;font-size:17px;line-height:1.4}
+.words span+span{margin-top:6px}
+.words span:first-child,.ready h2{font:800 clamp(23px,2.7vw,33px)/1.06 Anybody,"Segoe UI",sans-serif;font-stretch:106%;letter-spacing:-.015em;margin-bottom:12px;text-wrap:balance}
+/* After "I agree" the ready words are the big ones. */
+.ready{padding-bottom:18px;border-bottom:3px solid var(--blue)}
+.ready h2{outline:none;margin-bottom:8px}
+.ready p{font-size:19px;line-height:1.4;font-weight:600}
+.ready:not([hidden])~.words span:first-child{font:inherit;font-size:17px;line-height:1.4;letter-spacing:normal;margin-bottom:0}
+.choices{display:flex;flex-wrap:wrap;gap:14px;padding-bottom:6px}
+.choices button{flex:1 1 150px;min-height:56px}
+button{min-height:50px;padding:8px 20px;border:1px solid #474a60;border-radius:15px;background:#262836;color:var(--ink);font:700 18px/1.2 Anybody,"Segoe UI",sans-serif;font-stretch:108%;cursor:pointer;box-shadow:0 6px 0 #0a0a10;transition:transform .07s,box-shadow .07s}
+button:hover{transform:translateY(2px);box-shadow:0 4px 0 #0a0a10}
+button:active{transform:translateY(6px);box-shadow:0 0 0 #0a0a10}
+.consent button{background:#dcd8ce;border-color:#8b867a;color:#0a0a10;box-shadow:0 6px 0 #a39d90}
+.consent button:hover{box-shadow:0 4px 0 #a39d90}
+.consent button:active{box-shadow:0 0 0 #a39d90}
+.consent button.main{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 6px 0 #1a2a9c}
+.consent button.main:hover{box-shadow:0 4px 0 #1a2a9c}
+.consent button.main:active{box-shadow:0 0 0 #1a2a9c}
+:is(button,input,textarea,summary):focus-visible{outline:3px solid #ffd166;outline-offset:3px}
+.consent button:focus-visible{outline-color:#0a0a10}
+summary:focus-visible{border-radius:8px}
+.samples{grid-area:samples}
+.samples:has(.list[hidden]){display:none}
+.page:not(:has(.list:not([hidden]))){grid-template-areas:"heading heading" "consent consent" "practice options" "judge judge"}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:14px;padding-bottom:6px}
+.sample{display:block;width:100%;height:100%;padding:14px 16px;text-align:left}
+.sample strong,.sample span{display:block}
+.sample span{margin-top:4px;color:var(--soft);font:400 16px/1.35 Onest,"Segoe UI",sans-serif}
+.practice{grid-area:practice;display:flex;flex-direction:column}
+textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:14px;background:#050508;color:#fff;font:500 18px/1.4 Onest,"Segoe UI",sans-serif;caret-color:var(--sky)}
+textarea{flex:1 0 auto;min-height:92px;margin-top:12px;padding:12px 14px;resize:vertical;box-shadow:inset 0 5px 0 #000}
+input[type=text]{min-height:50px;padding:8px 14px}
+.practice[data-filled]{border-color:var(--sky);box-shadow:0 9px 0 var(--blue),0 22px 60px rgba(51,80,255,.55);animation:arrived .9s ease-out}
+.practice[data-filled] textarea{border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky)}
+@keyframes arrived{from{box-shadow:0 9px 0 #fff,0 0 90px 10px rgba(120,140,255,.95)}}
+.options{grid-area:options}
+fieldset{min-width:0;margin:0;padding:0;border:0;display:grid;gap:14px}
+legend{margin-bottom:14px}
+.choice{display:flex;align-items:center;gap:12px;min-height:50px;padding:8px 14px;border:1px solid #474a60;border-radius:15px;background:#262836;font-weight:600;cursor:pointer;box-shadow:0 6px 0 #0a0a10;transition:transform .07s,box-shadow .07s}
+.choice:has(input[type=radio]:checked){transform:translateY(4px);border-color:var(--sky);background:#24339c;box-shadow:0 2px 0 #0a0a10,0 0 34px rgba(51,80,255,.75)}
+.choice input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--sky);cursor:pointer}
+fieldset+.choice,.options>.choice{margin-top:12px;border-color:#0000;background:none;box-shadow:none;padding-inline:14px;min-height:40px}
+.judge{grid-area:judge}
+summary{cursor:pointer}
+form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;margin-top:14px;padding-bottom:6px}
+form label{grid-column:1/-1}
+input[aria-invalid=true]{border:2px solid #ff9a9a}
+[aria-disabled=true]{opacity:.6}
+/* A shape beside the words, so right and wrong do not depend on the colour. */
+.answer{display:flex;align-items:flex-start;gap:10px;font-weight:600}
+.answer:not(:empty){margin-top:12px}
+.answer[data-state=ok]{color:#8fe3a8}
+.answer[data-state=bad]{color:#ffb3b3}
+.answer[data-state=ok]::before{content:"";flex:none;width:7px;height:14px;margin:2px 5px 0 6px;border:solid;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.answer[data-state=bad]::before{content:"";flex:none;width:18px;height:18px;margin-top:3px;border:3px solid;border-radius:50%;background:linear-gradient(45deg,#0000 43%,currentColor 43% 57%,#0000 57%)}
+@media(min-width:1080px){.page{padding:34px 40px 50px;gap:32px 30px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"heading heading" "consent samples" "consent practice" "judge options"}
+.page:not(:has(.list:not([hidden]))){grid-template-areas:"heading heading" "consent practice" "consent options" "judge judge"}
+.consent{padding:32px 34px}.words span{font-size:19px}.words span+span{margin-top:11px}.list{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.page{padding-inline:18px;grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "consent" "samples" "practice" "options" "judge"}
+.page:not(:has(.list:not([hidden]))){grid-template-areas:"heading" "consent" "practice" "options" "judge"}}
+@media(prefers-reduced-motion:reduce){body::after{animation:none;background-position:60% 85%}.practice[data-filled]{animation:none}button,.choice{transition:none}}
+@media(forced-colors:active){body::before,body::after{display:none}.card,button,.choice{border:1px solid CanvasText}.choice:has(input:checked){outline:2px solid Highlight}.answer::before{forced-color-adjust:none}}

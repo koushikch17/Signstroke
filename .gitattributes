@@ -1,5 +1,7 @@
 * text=auto eol=lf
 *.mp4 binary
 *.task binary
+*.tflite binary
 *.png binary
 *.exe binary
+*.woff2 binary

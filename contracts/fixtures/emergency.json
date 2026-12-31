@@ -1,0 +1,17 @@
+{
+  "id": "slrtx_fixture_emergency",
+  "object": "sign.translation",
+  "model": "iris.5.glance",
+  "status": "completed",
+  "text": "Please call an ambulance.",
+  "confidence": 0.93,
+  "segments": [
+    {
+      "id": "seg_0",
+      "start": 0.5,
+      "end": 2.4,
+      "text": "Please call an ambulance."
+    }
+  ],
+  "error": null
+}

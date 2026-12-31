@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { fromIris } from '../contracts/iris.ts';
 import { LIMITS } from '../contracts/limits.ts';
 
-const FIXTURES = ['normal', 'serious', 'low_score', 'null_score', 'empty', 'cut_off', 'one_block', 'failed'];
+const FIXTURES = ['normal', 'serious', 'emergency', 'low_score', 'null_score', 'empty', 'cut_off', 'one_block', 'failed'];
 export const SCENARIOS = [...FIXTURES, 'slow', 'busy', 'no_credit'];
 const fixture = name => JSON.parse(readFileSync(new URL(`../contracts/fixtures/${name}.json`, import.meta.url), 'utf8'));
 
@@ -32,8 +32,8 @@ export function inspectMp4(b) {
   return { h264, fragmented };
 }
 
-/** Starts the server. port 0 picks a free one. */
-export function startFake({ port = LIMITS.fakePort, scenario = 'normal', workMs = 1500, slowMs = 12_000 } = {}) {
+/** Starts the server. port 0 picks a free one. replies: more scenarios for a test, name to IRIS reply. */
+export function startFake({ port = LIMITS.fakePort, scenario = 'normal', workMs = 1500, slowMs = 12_000, replies = {} } = {}) {
   let current = scenario, log = [];
   const tokens = new Map(), jobs = new Map(), keys = new Map();
   const server = createServer((q, r) => {
@@ -48,7 +48,7 @@ export function startFake({ port = LIMITS.fakePort, scenario = 'normal', workMs 
         const name = path.slice(8);
         if (name === 'log') return send(200, log);
         if (name === 'reset') { log = []; jobs.clear(); keys.clear(); current = 'normal'; return send(200, { scenario: current }); }
-        if (!SCENARIOS.includes(name)) return send(404, { scenarios: SCENARIOS });
+        if (!SCENARIOS.includes(name) && !Object.hasOwn(replies, name)) return send(404, { scenarios: SCENARIOS });
         current = name; return send(200, { scenario: current });
       }
       if (q.method === 'GET' && path === '/api/health') return send(200, { ok: true, ready: true });
@@ -76,7 +76,7 @@ export function startFake({ port = LIMITS.fakePort, scenario = 'normal', workMs 
       const job = jobs.get(path.slice('/api/translate/'.length));
       if (!job || job.token !== token) return send(401, { code: 'unauthorised' });
       if (q.method === 'DELETE') { note(); jobs.delete(path.slice('/api/translate/'.length)); return send(204); }
-      if (q.method === 'GET') return send(200, Date.now() < job.readyAt ? { status: 'working' } : fromIris(fixture(job.name)));
+      if (q.method === 'GET') return send(200, Date.now() < job.readyAt ? { status: 'working' } : fromIris(replies[job.name] ?? fixture(job.name)));
       return send(405, { code: 'server' });
     });
   });
