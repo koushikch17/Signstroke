@@ -75,10 +75,11 @@ function start(source: Source = { kind: 'camera' }): number {
 async function live(source?: Source): Promise<number> { const id = start(source); await until('capture:live', id); state('recording'); return id; }
 /** Seconds between the recorder's own start() and stop() calls: what the clip must hold. */
 const recorded = (): Promise<number> => js<number>(`(rec.stop - rec.start) / 1000`);
-function keep(name: string, e: Extract<Seen, { name: 'capture:done' }>, wall: number | null): void {
+/** camera: seconds from the first to the last picture that the camera gave, when watchCamera saw them. */
+function keep(name: string, e: Extract<Seen, { name: 'capture:done' }>, wall: number | null, camera: number | null = null): void {
   const { bytes, ...clip } = e.data.clip, file = join(temp, `${name}.mp4`);
   writeFileSync(file, bytes);
-  say('CLIP', { name, file, wall, bytes: bytes.length, clip, facts: e.data.facts, frames: e.data.frames.length });
+  say('CLIP', { name, file, wall, camera, bytes: bytes.length, clip, facts: e.data.facts, frames: e.data.frames.length });
 }
 async function record(name: string, ms: number): Promise<Extract<Seen, { name: 'capture:done' }>> {
   await forget();
@@ -286,6 +287,7 @@ const watchCamera = (): Promise<unknown> => js(`{
     this.addEventListener('stop', () => { rec.flushed = performance.now(); });
     return real.apply(this, a);
   }; void 0 }`);
+const taken = (): Promise<number> => js<number>(`pictures.at(-1) - pictures[0]`);
 /** The first recording of a fresh app, 3 s. All times are seconds from the recorder's start(), like the times in the clip. */
 async function firstRecording(page: string, name: string, blockMs = 0, settleMs = SETTLE_MS): Promise<void> {
   await open(page); await watchPage(); await watchCamera(); await sleep(settleMs);
@@ -295,7 +297,7 @@ async function firstRecording(page: string, name: string, blockMs = 0, settleMs 
   await sleep(3000); send('capture:stop', { id }); const done = await until('capture:done', id);
   const { start, stop, asked: cameraAsked, opened, pictures, lag, stalls, timed } = await js<{ asked: number; opened: number; start: number; stop: number; pictures: number[]; lag: number; stalls: [number, number][]; timed: Timing | null }>(`({ start: rec.start, stop: rec.stop, asked: rec.asked, opened: rec.opened, pictures, lag: rec.lag, stalls, timed: window.timed?.[0] ?? null })`);
   const s = (at: number): number => Number(((at - start) / 1000).toFixed(2));
-  keep(name, done, await recorded());
+  keep(name, done, await recorded(), await taken());
   const pid = win.webContents.getOSProcessId(), memory = app.getAppMetrics().find(m => m.pid === pid)?.memory;
   // At once again, as after a slip: is the user made to wait?
   const again = Date.now(), second = await live(), msAgain = (await until('capture:live', second)).at - again; send('capture:cancel', { id: second });
@@ -316,11 +318,11 @@ async function stopTime(): Promise<void> {
   check('ms from capture:stop to capture:done, far below 10 s', Math.max(...took) < 3_000, { took, worst: Math.max(...took) });
 }
 async function limit(): Promise<void> {
-  await open('pill'); await forget();
+  await open('pill'); await watchCamera(); await forget();
   const id = await live(), from = (await until('capture:live', id)).at;
   await sleep(LIMITS.warnSec * 1000 + 300); check('time left, and how to stop stays', await hint() === WORDS.pill.nearLimit(5) && await text() === WORDS.pill.recording('win'), await hint()); await checkFits('time left', 0); await shot('near-limit');
   const stop = await until('capture:autostop', id, 8000), done = await until('capture:done', id);
-  keep('camera-limit', done, await recorded());
+  keep('camera-limit', done, await recorded(), await taken());
   check('time limit stops by itself, cutAtEnd', stop.data.reason === 'time' && done.data.clip.cutAtEnd && done.data.facts.cutAtEnd && await tracksEnded(), (stop.at - from) / 1000);
 }
 

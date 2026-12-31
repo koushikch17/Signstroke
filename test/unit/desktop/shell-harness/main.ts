@@ -87,6 +87,7 @@ async function atLimit(name: string, o: { early?: number; held?: number }, want:
   if (got === 'review') { await reviewOpen(); await reviewClick(R.discard); await reviewGone(); }
 }
 
+const MAC = process.platform === 'darwin';
 const PARTS: Record<string, () => Promise<void>> = {
   async 'limit-own'() { await boot(); await atLimit('nobody presses, the app stops by itself', {}, 'review'); await atLimit('the key 1 s before the limit', { early: 1_000 }, 'type'); },
   async 'limit-key'() { await boot(); for (const early of [300, 60]) await atLimit(`the key ${early} ms before the limit`, { early }, 'review'); },
@@ -361,7 +362,7 @@ const PARTS: Record<string, () => Promise<void>> = {
     check('calls from the wrong window do nothing', state() === 'idle' && await js('pill', `window.signstroke.call('review:type', { id: ${run}, text: 'x' })`) === 'error' && await js('pill', `window.signstroke.call('settings:set', { consentAt: 'x' })`) !== null);
 
     // token, tray, pill
-    await sign(); await pillSays('a normal message', SENT, ['check_last']); await until('the token file', () => readdirSync(plan.userData).includes('token')); check('the token is on disk, encrypted', !readFileSync(join(plan.userData, 'token'), 'utf8').includes('expires'));
+    await sign(); await pillSays('a normal message', SENT, ['check_last']); if (!MAC) { await until('the token file', () => readdirSync(plan.userData).includes('token')); check('the token is on disk, encrypted', !readFileSync(join(plan.userData, 'token'), 'utf8').includes('expires')); }
     const menu = Menu.buildFromTemplate(running.tray()); check('the tray menu builds without samples', menu.items.length > 10 && menu.items.find(i => i.label === WORDS.tray.sample)?.visible === false);
     const icon = nativeImage.createFromBitmap(iconPixels(32), { width: 32, height: 32 }); check('the tray icon is a picture', !icon.isEmpty()); writeFileSync(join(plan.out, 'tray-icon.png'), icon.resize({ width: 128 }).toPNG());
     check('the pill is put at the top centre of the screen with the pointer', places.length > 0 && places.every(p => p.right), places.at(-1));
@@ -370,9 +371,12 @@ const PARTS: Record<string, () => Promise<void>> = {
     const page = running.window('pill')?.webContents as WebContents; for (const type of ['mouseDown', 'mouseUp'] as const) page.sendInputEvent({ type, ...spot, button: 'left', clickCount: 1 });
     await until('Check last after a mouse click', () => state() === 'review'); check('a mouse click reaches a pill button', true); await until('its page', () => reviewJs<boolean>(`return Boolean(root?.querySelector('h1'))`)); await reviewClick(R.close); await reviewGone();
 
-    desk.press(); await until('recording', () => state() === 'recording'); desk.press(); await sleep(200); check('the second shortcut: a repeat within 700 ms is not a stop', state() === 'recording'); await sleep(750); desk.press(); await pillSays('the second shortcut: start and stop', SENT);
+    // A held key repeats all the time, while the camera opens and into the recording. One repeat after a slow start would be a real press.
+    desk.press(); const held = setInterval(() => { desk.press(); }, 100); await until('recording', () => state() === 'recording'); await sleep(450); clearInterval(held); check('the second shortcut: a held key that repeats is one press', state() === 'recording'); await sleep(750); desk.press(); await pillSays('the second shortcut: start and stop', SENT);
     await js('pill', `navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('x', 'NotAllowedError'); }; void 0`); keys.press(); await pillSays('camera blocked', WORDS.captureErrors.camera_blocked, ['open_camera_settings']);
-    await pillClick('open_camera_settings'); await sleep(100); check('Open settings opens only the camera page', openedLinks.join() === 'ms-settings:privacy-webcam');
+    await pillClick('open_camera_settings'); await sleep(100); check('Open settings opens only the camera page', openedLinks.join() === (MAC ? 'x-apple.systempreferences:com.apple.preference.security?Privacy_Camera' : 'ms-settings:privacy-webcam'));
+    { const asked = (await arrived()).map(a => a.route); check('one token for both messages', asked.filter(r => r === 'POST /api/token').length === 1 && asked.filter(r => r === 'POST /api/translate').length === 2, asked); }
+    if (MAC) check('Mac: the token was never written to a file, see app.ts', !readdirSync(plan.userData).some(f => f.startsWith('token')));
   },
   async 'real-tracker'() {
     await boot(); const pid = pidOf('pill'), busy: number[] = [];
