@@ -1,0 +1,10 @@
+{
+  "id": "slrtx_fixture_empty",
+  "object": "sign.translation",
+  "model": "iris.5.glance",
+  "status": "completed",
+  "text": "",
+  "confidence": null,
+  "segments": [],
+  "error": null
+}

@@ -1,0 +1,17 @@
+{
+  "id": "slrtx_fixture_one_block",
+  "object": "sign.translation",
+  "model": "iris.5.glance",
+  "status": "completed",
+  "text": "The game starts soon. Bring your jacket. I will wait outside.",
+  "confidence": 0.82,
+  "segments": [
+    {
+      "id": "seg_0",
+      "start": 0.3,
+      "end": 6.2,
+      "text": "The game starts soon. Bring your jacket. I will wait outside."
+    }
+  ],
+  "error": null
+}

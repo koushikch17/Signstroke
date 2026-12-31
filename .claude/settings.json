@@ -1,0 +1,41 @@
+{
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "env": {
+    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "2",
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"
+  },
+  "worktree": {
+    "baseRef": "head"
+  },
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Bash(git push --force *)",
+      "PowerShell(git push --force *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "PowerShell(git push *)",
+      "Bash(gh release *)",
+      "PowerShell(gh release *)",
+      "Bash(gh repo *)",
+      "PowerShell(gh repo *)",
+      "Bash(vercel *)",
+      "PowerShell(vercel *)",
+      "Bash(npx vercel *)",
+      "PowerShell(npx vercel *)",
+      "Bash(npx vercel@latest *)",
+      "PowerShell(npx vercel@latest *)",
+      "Bash(npx.cmd vercel*)",
+      "PowerShell(npx.cmd vercel*)",
+      "Bash(gh workflow *)",
+      "PowerShell(gh workflow *)",
+      "Bash(node samples/* --spend*)",
+      "PowerShell(node samples/* --spend*)"
+    ]
+  }
+}

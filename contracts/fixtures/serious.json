@@ -1,0 +1,23 @@
+{
+  "id": "slrtx_fixture_serious",
+  "object": "sign.translation",
+  "model": "iris.5.glance",
+  "status": "completed",
+  "text": "My chest hurts and I need my medicine.",
+  "confidence": 0.91,
+  "segments": [
+    {
+      "id": "seg_0",
+      "start": 0.5,
+      "end": 1.8,
+      "text": "My chest hurts"
+    },
+    {
+      "id": "seg_1",
+      "start": 1.8,
+      "end": 3.9,
+      "text": "and I need my medicine."
+    }
+  ],
+  "error": null
+}

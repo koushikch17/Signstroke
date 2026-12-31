@@ -1,0 +1,13 @@
+{
+  "id": "slrtx_fixture_failed",
+  "object": "sign.translation",
+  "model": "iris.5.glance",
+  "status": "failed",
+  "text": null,
+  "confidence": null,
+  "segments": [],
+  "error": {
+    "code": "internal_error",
+    "message": "invented"
+  }
+}

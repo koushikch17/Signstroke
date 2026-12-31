@@ -1,0 +1,48 @@
+{
+  "name": "signstroke",
+  "productName": "Signstroke",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/main/index.cjs",
+  "description": "ASL to English, typed where your cursor is.",
+  "author": "koushikch17",
+  "license": "MIT",
+  "repository": "github:koushikch17/Signstroke",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "build:helper": "node tools/build-helper.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/unit/**/*.test.ts\"",
+    "check": "npm run typecheck && npm test && npm run build",
+    "fake": "node tools/fake-server.mjs",
+    "start": "npm run build && node tools/start.mjs",
+    "dev": "npm run build && node tools/start.mjs --api=http://127.0.0.1:8787",
+    "proof": "npm run build:helper && node tools/keys-proof.mjs",
+    "e2e": "npm run build && node test/e2e/run.mjs",
+    "dist": "npm run build:helper && npm run build && electron-builder --win nsis zip --x64 --publish never"
+  },
+  "devDependencies": {
+    "@mediapipe/tasks-vision": "0.10.35",
+    "@types/node": "24.19.5",
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "mediabunny": "1.66.8",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2"
+  },
+  "build": {
+    "appId": "app.signstroke.desktop",
+    "npmRebuild": false,
+    "directories": { "output": "release" },
+    "files": ["dist/**", "!**/*.map", "package.json"],
+    "extraResources": [
+      { "from": "native/bin/keys.exe", "to": "keys.exe" },
+      { "from": "THIRD_PARTY_NOTICES", "to": "THIRD_PARTY_NOTICES" }
+    ],
+    "win": { "target": ["nsis", "zip"] },
+    "nsis": { "oneClick": true, "perMachine": false },
+    "linux": { "target": "dir" }
+  }
+}

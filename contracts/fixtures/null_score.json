@@ -1,0 +1,17 @@
+{
+  "id": "slrtx_fixture_null_score",
+  "object": "sign.translation",
+  "model": "iris.5.glance",
+  "status": "completed",
+  "text": "We can meet by the door.",
+  "confidence": null,
+  "segments": [
+    {
+      "id": "seg_0",
+      "start": 0.4,
+      "end": 2.6,
+      "text": "We can meet by the door."
+    }
+  ],
+  "error": null
+}

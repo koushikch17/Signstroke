@@ -1,0 +1,23 @@
+{
+  "id": "slrtx_fixture_normal",
+  "object": "sign.translation",
+  "model": "iris.5.glance",
+  "status": "completed",
+  "text": "See you at lunch. Save me a seat.",
+  "confidence": 0.86,
+  "segments": [
+    {
+      "id": "seg_0",
+      "start": 0.4,
+      "end": 1.9,
+      "text": "See you at lunch."
+    },
+    {
+      "id": "seg_1",
+      "start": 2.1,
+      "end": 3.8,
+      "text": "Save me a seat."
+    }
+  ],
+  "error": null
+}

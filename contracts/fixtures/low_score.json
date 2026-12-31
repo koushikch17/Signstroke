@@ -1,0 +1,17 @@
+{
+  "id": "slrtx_fixture_low_score",
+  "object": "sign.translation",
+  "model": "iris.5.glance",
+  "status": "completed",
+  "text": "The blue car is by the tree.",
+  "confidence": 0.31,
+  "segments": [
+    {
+      "id": "seg_0",
+      "start": 0.4,
+      "end": 2.6,
+      "text": "The blue car is by the tree."
+    }
+  ],
+  "error": null
+}

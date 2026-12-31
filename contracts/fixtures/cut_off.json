@@ -1,0 +1,17 @@
+{
+  "id": "slrtx_fixture_cut_off",
+  "object": "sign.translation",
+  "model": "iris.5.glance",
+  "status": "completed",
+  "text": "I need to tell you that the",
+  "confidence": 0.74,
+  "segments": [
+    {
+      "id": "seg_0",
+      "start": 0.5,
+      "end": 3.4,
+      "text": "I need to tell you that the"
+    }
+  ],
+  "error": null
+}

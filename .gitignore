@@ -1,0 +1,11 @@
+node_modules/
+dist/
+release/
+native/bin/
+test/e2e/bin/
+server/public/preview/
+.vercel/
+.plan
+.env*
+.claude/worktrees/
+.claude/settings.local.json
