@@ -9,7 +9,7 @@ import { isObj, isSample } from './guards.ts';
 
 /** The full path of a file named in the manifest, or null when it would leave the folder. */
 export function insideFolder(root: string, name: string): string | null {
-  if (!name || isAbsolute(name) || /[:\0]/.test(name)) return null;
+  if (!name || isAbsolute(name) || /^\\|[:\0]/.test(name)) return null; // a \ in front is absolute on Windows only, but it is refused everywhere
   const full = resolve(root, name), base = resolve(root) + sep;
   return full.startsWith(base) && full.length > base.length ? full : null;
 }

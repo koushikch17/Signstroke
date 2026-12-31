@@ -21,6 +21,7 @@ jobs:
         with:
           node-version: 24
       - name: Compile the keyboard helper
+        id: helper
         run: |
           sw_vers
           swiftc --version
@@ -38,14 +39,27 @@ jobs:
       - name: Install packages
         if: ${{ !cancelled() }}
         run: npm ci
-      - name: Types, tests, build
+      - name: Types
         if: ${{ !cancelled() }}
-        run: npm run check
+        run: npm run typecheck
+      - name: App tests
+        if: ${{ !cancelled() }}
+        run: npm test
+      - name: Server tests
+        if: ${{ !cancelled() }}
+        run: npm run test:server
+      - name: Build
+        id: build
+        if: ${{ !cancelled() }}
+        run: npm run build
       - name: The app opens every page once
         if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: npm start -- --smoke
+      # Also after a failed test: the friend can try the app, and the run stays red.
       - name: Package for Apple silicon, signed for this copy only
+        id: package
+        if: ${{ !cancelled() && steps.helper.outcome == 'success' && steps.build.outcome == 'success' }}
         run: |
           npm run dist:mac
           app=$(ls -d release/mac*/Signstroke.app)
@@ -59,13 +73,23 @@ jobs:
           shasum -a 256 -- *.zip | tee SHA256SUMS.txt
       # Sign-Speak keys start with s8k_. grep: 0 is found, 1 is not found, more is a fault.
       - name: Check that no key is inside
+        id: nokey
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
         run: |
           code=0
           grep -rlaF 's8k_' release/mac* || code=$?
           if [ "$code" -ne 1 ]; then echo "a key may be inside, or the search failed ($code)"; exit 1; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.nokey.outcome == 'success' }}
         with:
           name: signstroke-mac-test
           path: release/upload/
           if-no-files-found: error
           retention-days: 14
+      # Last, so that a failure here does not keep the package away. fn is pressed by program: no finger, and no camera.
+      - name: Real typing in TextEdit, and none in a password box
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: |
+          swiftc -swift-version 5 test/mac/typing.swift -o native/bin/typing
+          ./native/bin/typing

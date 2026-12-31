@@ -5,8 +5,8 @@ Thank you for helping. This takes about 30 minutes. You do not need to know sign
 **What it is:** you press fn twice, move your hands in front of the camera, press fn once, and English text is typed where your cursor is.
 
 **Please know first**
-- This Mac version is new and was written without a Mac. Nobody has used it before you. Things may not work: that is what we want to find out.
-- The English is **always the same test sentence**, whatever you do with your hands. A small stand-in inside the app answers. Your video stays on your Mac and is not kept.
+- This Mac version is new. A Mac at GitHub has compiled it, and opened its pages. **Nobody has tried it yet with a real finger on fn or a real camera.** Things may not work: that is what we want to find out.
+- The English is **always the same test sentence**, whatever you do with your hands. A small stand-in inside the app answers. Your video stays on your Mac and is not kept. The first page says so too. If it does not, stop and tell us.
 - It needs a Mac with Apple silicon (M1 or newer) and macOS 13 or newer.
 - Use one screen and one desktop, and no full-screen apps.
 - Save your work first. Do not test in a chat or an e-mail to a real person.
@@ -17,7 +17,7 @@ Thank you for helping. This takes about 30 minutes. You do not need to know sign
 3. Under **Dictation**, if the shortcut uses fn or the globe key, choose another one.
 
 ## 2. Start it
-1. Double-click the zip. Move **Signstroke** to your **Desktop**.
+1. Double-click `Signstroke-mac-test-arm64.zip`. Move **Signstroke** to your **Desktop**.
 2. Open **Terminal** and paste this line. It starts the app and keeps a log on your Desktop:
 
    ```
@@ -58,3 +58,40 @@ Write **yes** or **no** for each, and a few words when it is no.
 2. **System Settings, Privacy & Security**: remove Signstroke under **Accessibility**, **Input Monitoring** and **Camera**.
 3. Put the fn key and Dictation settings back.
 4. Move Signstroke and the log to the Bin. Its settings are in the folder `Library/Application Support/Signstroke` in your home folder: you can delete that too.
+
+## Plan B: build it yourself
+Only if the ready app does not open, and we ask you to. It takes about half an hour more, and 3 GB of free space.
+
+1. Install **Node 24** from [nodejs.org](https://nodejs.org/en/download): the macOS installer (.pkg).
+2. Open **Terminal** and paste this. It installs Apple's command line tools, with the Swift compiler. If it says that they are installed already, that is fine.
+
+   ```
+   xcode-select --install
+   ```
+3. Double-click `signstroke-mac-source-….zip` in your Downloads folder. Then paste these lines into Terminal, one at a time, and wait for each to end.
+
+   ```
+   cd ~/Downloads/signstroke-mac-source
+   ```
+   ```
+   npm ci
+   ```
+   ```
+   npm run build:helper 2>&1 | tee ~/Desktop/signstroke-build.txt
+   ```
+   Good: a line that starts with `helper ok`. If you see `error:`, stop and send us `signstroke-build.txt` from your Desktop. Lines with `warning:` are fine.
+4. Look whether fn arrives. This runs for 15 seconds and says what to press:
+
+   ```
+   ./native/bin/keys check 2>&1 | tee ~/Desktop/signstroke-fn.txt
+   ```
+5. Start it, and leave this window open. The first start downloads one more part.
+
+   ```
+   npm start 2>&1 | tee ~/Desktop/signstroke-log.txt
+   ```
+
+Now macOS asks for the permissions for **Terminal**, not for Signstroke, because Terminal starts it. After you allow them, quit Terminal with **Cmd+Q**, open it, and go to the folder again. For checks 5 and 6 use a second Terminal window. Afterwards, switch Terminal off again in those lists, unless it was on before.
+
+## Real translations
+This copy cannot do them, on purpose. There is an online server, but each translation there costs Koushik credit, and your full video, with your face, would go to Sign-Speak. If you want to try that later, ask Koushik.

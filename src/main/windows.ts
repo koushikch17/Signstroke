@@ -171,7 +171,7 @@ export function createReview(o: { show: Show; closed(run: number): void; broke(r
 // ---------- Welcome ----------
 
 export interface Welcome { open(): void; close(): void; front(): boolean; practice(text: string): boolean }
-export function createWelcome(o: { show: Show; focused(w: BrowserWindow): boolean; failed: Failed }): Welcome {
+export function createWelcome(o: { show: Show; focused(w: BrowserWindow): boolean; failed: Failed; /** The stand-in inside the Mac test app answers, not our server. */ standIn?: boolean }): Welcome {
   let works = false;
   const now = (): BrowserWindow | null => { const w = windowOf('welcome'); return w && !w.isDestroyed() ? w : null; };
   return {
@@ -182,7 +182,7 @@ export function createWelcome(o: { show: Show; focused(w: BrowserWindow): boolea
       const w = create('welcome', { ...LIMITS.welcomeSize, useContentSize: true, fullscreenable: false });
       fit(w, LIMITS.welcomeSize);
       const begin = (): void => {
-        load(w, 'welcome').then(() => { works = true; o.show(w, 'front'); }).catch((e: unknown) => { if (!w.isDestroyed()) { o.failed('welcome did not open', e); w.destroy(); } });
+        load(w, 'welcome').then(async () => { if (o.standIn) await w.webContents.executeJavaScript("document.getElementById('stand-in')?.removeAttribute('hidden')"); works = true; o.show(w, 'front'); }).catch((e: unknown) => { if (!w.isDestroyed()) { o.failed('welcome did not open', e); w.destroy(); } });
       };
       w.webContents.on('render-process-gone', () => { setImmediate(() => { if (!w.isDestroyed()) w.destroy(); }); });
       w.on('closed', () => { works = false; });

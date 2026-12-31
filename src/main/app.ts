@@ -120,7 +120,7 @@ export async function runApp({ argv, parts, userData }: AppOptions): Promise<Run
 
   const pill = createPill({ show: parts.show, failed: log, crashed: () => { dispatch({ type: 'capture:failed', run: ctx().run, code: 'bad_clip' }); } });
   const review = createReview({ show: parts.show, failed: log, closed: run => { effects.reviewGone(run); dispatch({ type: 'review:discard', run }); }, broke: run => { effects.reviewGone(run); dispatch({ type: 'review:failed', run }); } });
-  const welcome = createWelcome({ show: parts.show, focused: parts.focused, failed: log });
+  const welcome = createWelcome({ show: parts.show, focused: parts.focused, failed: log, standIn: base !== given });
   effects = createEffects({
     helper, service, pill, review, dispatch, mac: MAC,
     later: (f, ms) => { setTimeout(f, ms); },

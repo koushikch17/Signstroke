@@ -1,6 +1,5 @@
 import type { Settings, Trigger, WelcomeProps } from '../../../contracts/types.ts';
 import { IS_MAC, WORDS } from '../../../contracts/words.ts';
-import { API_BASE } from '../../main/api-base.ts';
 import { checkCode, consentGiven, putIn, sentences, type JudgeState } from './logic.ts';
 
 /** What WelcomeProps does not have yet. Without it there are no settings and nothing fills the practice box. */
@@ -124,8 +123,9 @@ export function mountWelcome(root: HTMLElement, props: WelcomeProps, extras?: We
   const save = (patch: Partial<Settings>): Promise<void> => take(extras?.onSettings(patch));
   const again = (): void => { void take(extras?.readSettings()); }; // the tray can change them too
 
+  const standIn = make('p', 'card words', W.standIn); standIn.id = 'stand-in'; standIn.hidden = true; // only main knows where the video goes, so only main shows this
   page.append(heading);
-  if (IS_MAC && !API_BASE) page.append(make('p', 'card words', W.standIn));
+  if (IS_MAC) page.append(standIn);
   page.append(consent, samples, practice, judge, options);
   render(); root.replaceChildren(page); heading.focus({ preventScroll: true });
   const stop = extras?.onPractice(fill);
