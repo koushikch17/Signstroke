@@ -1,4 +1,4 @@
-// THIS CODE HAS NEVER BEEN COMPILED OR RUN. It was written on a Windows PC, for a first test on a friend's Mac. See MAC_TEST.md.
+// A FIRST TEST VERSION. GitHub's Macs compile and start it. No person has pressed fn or used a camera with it yet. See MAC_TEST.md.
 //
 // The Mac twin of keys.cs: keyboard shortcut, target app, typing. Build with: npm run build:helper
 // Start: keys win|space <process id of Signstroke> [test]. "win" means double fn here. "test": accept injected keys (tests only).
@@ -90,6 +90,7 @@ let work = DispatchQueue(label: "signstroke.work", qos: .userInteractive)
 final class Keys {
   static var tap: CFMachPort?                                // main thread
   static var checking = false                                // set once, before anything starts
+  static var fnWasDown = false                               // main thread only
   static var appPid: pid_t = 0, test = false, mode = "win"
   static var rec = false, busy = false, clean = false
   static var tapAt = 0, downAt = 0, lastDown = 0, startAt = 0, quietAt = 0, id = 0
@@ -277,6 +278,7 @@ func onKey(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent, info: Unsa
   let pass = Unmanaged.passUnretained(event)
   if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
     if let t = Keys.tap { CGEvent.tapEnable(tap: t, enable: true) }
+    Keys.fnWasDown = false                                        // we may have missed the way up
     work.async { Keys.reset() }
     return pass
   }
@@ -315,8 +317,12 @@ func fullAccess() -> Bool {
   return !since273 || AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionTargetBundleIdentifier": "*"] as CFDictionary)
 }
 func mayListen() -> Bool { return CGPreflightListenEventAccess() || fullAccess() }
-/// Is fn down? One Mac with macOS 27 sent the key without its flag, so the key itself is asked too.
-func fnDown(_ flags: CGEventFlags) -> Bool { return flags.contains(.maskSecondaryFn) || CGEventSource.keyState(.hidSystemState, key: 63) }
+/// Is this fn event a press? The flag says so. One Mac with macOS 27 sent the key without its flag: then a key that was up before is asked itself.
+/// Never on the way up, because the key's own state may still say "down" at that moment.
+func fnDown(_ flags: CGEventFlags) -> Bool {
+  Keys.fnWasDown = flags.contains(.maskSecondaryFn) || (!Keys.fnWasDown && CGEventSource.keyState(.hidSystemState, key: 63))
+  return Keys.fnWasDown
+}
 
 // ---------- keys check ----------
 
@@ -375,9 +381,9 @@ if arguments.first == "check" { check() } else {
     work.async { if Keys.external(a) { Keys.lastPid = a.processIdentifier } }
   }
   for name in [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
-    news.addObserver(forName: name, object: nil, queue: nil) { _ in work.async { Keys.reset() } }
+    news.addObserver(forName: name, object: nil, queue: .main) { _ in Keys.fnWasDown = false; work.async { Keys.reset() } }
   }
-  DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: nil) { _ in work.async { Keys.reset() } }
+  DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main) { _ in Keys.fnWasDown = false; work.async { Keys.reset() } }
 
   askForPermissions()
   if mayListen() && openTap() { note("keyboard on"); say("ready") } else {
