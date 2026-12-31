@@ -1,9 +1,9 @@
 # Signstroke
 
-A Windows desktop tool for ASL users. Double-press Windows, sign to the camera, and the English is typed where the cursor is. Serious or doubtful messages open a review first: drawn hands only, with the English as a caption. Public hackathon entry.
+A Windows desktop tool for ASL users. Double-press Windows, sign to the camera, and the English is typed where the cursor is. Serious or doubtful messages open a review first: the signer's real hands only, cut from the clip, with the English as a caption. Public hackathon entry.
 
 ## Commands
-- `npm run check`: types, tests, build. Must exit 0 before every commit.
+- `npm run check`: types, tests, server tests, build. Must exit 0 before every commit.
 - `npm run fake`: stand-in server on 127.0.0.1:8787. The top of `tools/fake-server.mjs` lists the scenarios.
 - `npm run dev`: build and run the app against the fake server. `npm start -- --smoke` opens every page once and quits.
 - `npm run build:helper`: compile `native/keys.cs`. `npm run proof`: the key test, done by a person.

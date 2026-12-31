@@ -16,8 +16,13 @@ export interface Clip {
 export type Point = [x: number, y: number, z: number];
 /** side is MediaPipe's own label, never swapped: the person's own hand. */
 export interface Hand { side: 'L' | 'R'; score: number; points: Point[] }
-/** t is seconds from the first recorded frame. points has 21 entries. */
-export interface HandFrame { t: number; hands: Hand[] }
+/**
+ * Confidence, 0 to 255, row by row, of the whole unmirrored frame. Stretched to its own size, so not the frame's shape.
+ * data: body skin, which is hands, arms and neck. face: face skin.
+ */
+export interface SkinMask { width: number; height: number; data: Uint8Array<ArrayBuffer>; face: Uint8Array<ArrayBuffer> }
+/** t is seconds from the first recorded frame. points has 21 entries. skin is of this same frame, and only there when the frame was read from the finished clip. */
+export interface HandFrame { t: number; hands: Hand[]; skin?: SkinMask }
 export interface CaptureFacts {
   durationSec: number; signingSec: number; handsSeen: number; cutAtEnd: boolean;
   /** False: hand tracking did not run. The gate then ignores signingSec and handsSeen. */
@@ -68,7 +73,8 @@ export interface Sample {
 // Pages that other sessions host
 export interface ReviewProps {
   clip: Clip | null; translation: Translation; decision: Decision; target: Target;
-  frames?: HandFrame[]; mirror: boolean; sent?: boolean; assets?: Assets;
+  /** frames: seen live while recording. read: read from the finished clip, with masks, from its start. readAll: nothing is missing in read. Else the review reads the rest itself. */
+  frames?: HandFrame[]; read?: HandFrame[]; readAll?: boolean; mirror: boolean; sent?: boolean; assets?: Assets;
   onType(text: string): Promise<InsertResult>; onCopy(text: string): void; onAgain(): void; onDiscard(): void;
 }
 export interface WelcomeProps {

@@ -1,1 +1,75 @@
-html, body, main { margin: 0; height: 100%; }
+/* LIMITS.welcomeSize is 760 x 640. Two columns there, one column when it is narrow or zoomed. Same dark look as the pill. */
+:root { color-scheme: dark; }
+html, body { margin: 0; min-height: 100%; background: #14171c; }
+body { color: #fff; font: 400 17px/25px "Segoe UI", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+.page {
+  box-sizing: border-box; max-width: 1040px; margin: 0 auto; padding: 18px 22px 22px; display: grid; gap: 14px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto;
+  grid-template-areas: "heading heading" "consent samples" "consent practice" "judge options";
+}
+h1 { grid-area: heading; margin: 0; font-size: 28px; line-height: 36px; font-weight: 600; outline: none; } /* only a starting point: it does nothing */
+h2, .title { margin: 0; font-size: 18px; line-height: 25px; font-weight: 600; }
+p { margin: 0; }
+.card { box-sizing: border-box; min-width: 0; padding: 14px 16px; border: 1px solid #5b6472; border-radius: 14px; background: #1d2229; }
+.note { margin-top: 2px; color: #cdd5e0; font-size: 15px; line-height: 21px; }
+
+.consent { grid-area: consent; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+.words span { display: block; }
+.words span + span { margin-top: 9px; }
+.choices { display: flex; flex-wrap: wrap; gap: 10px; }
+.choices button { flex: 1 1 120px; }
+
+button, input, textarea { box-sizing: border-box; font: inherit; }
+button {
+  min-height: 46px; padding: 8px 14px; border: 1px solid #8a94a3; border-radius: 10px; background: #2c333d; color: #fff; font-weight: 600; cursor: pointer;
+}
+button:hover { background: #3b4451; }
+button:active { background: #4b5666; }
+button.main { border-color: #7fd4ff; background: #7fd4ff; color: #0b1117; }
+button.main:hover { background: #a5e1ff; }
+:is(button, input, textarea, summary):focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+
+.samples { grid-area: samples; }
+.list { display: grid; gap: 8px; margin-top: 10px; }
+.sample { display: block; width: 100%; text-align: left; line-height: 22px; }
+.sample strong { display: block; font-weight: 600; }
+.sample span { display: block; color: #dfe6ef; font-size: 15px; line-height: 20px; font-weight: 400; }
+
+.practice { grid-area: practice; display: flex; flex-direction: column; }
+textarea, input[type="text"] { width: 100%; border: 1px solid #8a94a3; border-radius: 10px; background: #0e1115; color: #fff; }
+textarea { flex: 1 0 auto; min-height: 76px; margin-top: 8px; padding: 8px 10px; resize: vertical; }
+.practice[data-filled] { border-color: #7fd4ff; box-shadow: inset 0 0 0 1px #7fd4ff; animation: arrived .9s ease-out; }
+@keyframes arrived { from { background: #2b5468; } }
+
+.judge { grid-area: judge; }
+summary { cursor: pointer; border-radius: 6px; }
+form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; margin-top: 10px; }
+form label { grid-column: 1 / -1; }
+input[type="text"] { min-height: 46px; padding: 8px 10px; }
+input[aria-invalid] { border: 2px solid #ff9a9a; }
+[aria-disabled="true"] { opacity: .6; cursor: default; }
+/* A shape beside the words, so right and wrong do not depend on the colour. */
+.answer { display: flex; align-items: flex-start; gap: 10px; font-weight: 600; }
+.answer:not(:empty) { margin-top: 10px; }
+.answer::before { flex: none; box-sizing: border-box; content: ""; }
+.answer[data-state="ok"] { color: #8fe3a8; }
+.answer[data-state="ok"]::before { width: 9px; height: 17px; margin: 1px 4px 0 5px; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(40deg); }
+.answer[data-state="bad"] { color: #ffb3b3; }
+.answer[data-state="bad"]::before { width: 18px; height: 18px; margin-top: 4px; border-radius: 50%; border: 3px solid currentColor; background: linear-gradient(currentColor, currentColor) center / 8px 3px no-repeat; }
+
+.options { grid-area: options; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { padding: 0; }
+.choice { display: flex; align-items: center; gap: 10px; min-height: 34px; cursor: pointer; }
+.choice input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: #7fd4ff; }
+
+@media (max-width: 640px) {
+  .page { padding: 14px; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "heading" "consent" "samples" "practice" "judge" "options"; }
+  h1 { font-size: 25px; line-height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { .practice[data-filled] { animation: none; } }
+@media (forced-colors: active) {
+  .practice[data-filled] { border: 3px solid Highlight; }
+  :is(button, input, textarea, summary):focus-visible { outline-color: Highlight; }
+}

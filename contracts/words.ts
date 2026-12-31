@@ -3,14 +3,19 @@ import type { NoticeAction } from './ipc.ts';
 // Every on-screen string. No other file may hold one. Insert with textContent only.
 
 const NO_CONTACT = 'Signstroke has not contacted anyone.';
-const keyName = (t: Trigger): string => (t === 'win' ? 'Windows' : 'Space');
+// tools/build.mjs fills this in for the pages, which cannot ask for the system. Unset, as in the tests: Windows.
+const MAC = typeof process !== 'undefined' && process.env.SIGNSTROKE_MAC === 'yes';
+const MAIN_KEY = MAC ? 'fn' : 'Windows', COMPUTER = MAC ? 'Mac' : 'PC', SECOND_KEYS = MAC ? 'Control+Option+S' : 'Ctrl+Alt+S';
+const keyName = (t: Trigger): string => (t === 'win' ? MAIN_KEY : 'Space');
 
 export const WORDS = {
   appName: 'Signstroke',
 
   welcome: {
     heading: 'Welcome to Signstroke',
-    consent: 'Signstroke turns ASL into English and types it where your cursor is. Your full video, including your face, goes through our server to Sign-Speak. Sign-Speak may keep it for 30 days or longer and use it to train AI. The review shows only drawn hands. Not for emergencies or for talking with police. Adults only.',
+    /** Only in the Mac test version, and only without a server address: then the stand-in on the same Mac answers. */
+    standIn: 'Mac test version. A stand-in on this Mac answers instead of Sign-Speak: your video stays on this Mac, and the English is always the same test sentence.',
+    consent: `Signstroke turns ASL into English and types it where your cursor is. Your full video, including your face, goes through our server to Sign-Speak. Sign-Speak may keep it for 30 days or longer and use it to train AI. The review shows your real hands, cut from your video on this ${COMPUTER}. A little of your face may show when a hand crosses it. Not for emergencies or for talking with police. Adults only.`,
     agree: 'I agree',
     notNow: 'Not now',
     samplesHeading: 'Try a sample',
@@ -18,12 +23,12 @@ export const WORDS = {
     samples: { ordinary: 'Ordinary message', serious: 'Serious message', cut_off: 'Message cut off' } satisfies Record<SampleId, string>,
     intended: (english: string): string => `Meant to say: “${english}”`,
     practiceLabel: 'Practice box',
-    practiceHint: 'Click here, then start signing. The English appears here.',
+    practiceHint: (t: Trigger): string => `Click here, then double-press ${keyName(t)} and sign. The English appears here.`,
     judgeQuestion: 'Have a judge code?',
     judgeLabel: 'Judge code',
     judgeUse: 'Use code',
     judgeOk: 'Judge code accepted.',
-    judgeBad: "That code didn't work. Check it and try again.",
+    judgeBad: "We couldn't check that code. Check the code and your internet. If both are fine, our server may be down.",
     noSamples: 'No samples are installed in this copy.',
   },
 
@@ -34,8 +39,11 @@ export const WORDS = {
     stoppingIn: (n: number): string => `Stopping in ${n}… Keep signing to continue.`,
     nearLimit: '5 seconds left',
     translating: 'Translating…',
-    slow: 'Still translating. You can keep working.',
+    slow: 'Still translating. Stay in this window.',
     skip: (t: Trigger): string => `Tap ${keyName(t)} to skip ahead.`,
+    /** No tap works now: the helper is not running, or Windows gave it no keys. */
+    recordingNoKey: `Sign now. Press ${SECOND_KEYS} to stop.`,
+    skipNoKey: `Press ${SECOND_KEYS} to skip ahead.`,
   },
 
   notice: {
@@ -43,19 +51,20 @@ export const WORDS = {
     cancelledTranslating: 'Cancelled. Nothing was typed.',
     sentTo: (app: string): string => `Sent to ${app}`,
     sentToPractice: 'Sent to the practice box.',
+    noEnglish: 'No English came back. Please sign again.',
     moved: 'You moved to another window. Nothing was typed.',
     password: "Signstroke doesn't type into password boxes.",
     elevated: "Windows won't let us type here.",
     notTyped: "We couldn't type here. Nothing was typed.",
     partial: 'Only part of it may have been typed. Check it there.',
     copied: 'Copied.',
-    discarded: 'Removed from this PC. Sign-Speak may still have a copy.',
+    discarded: `Removed from this ${COMPUTER}. Sign-Speak may still have a copy.`,
     shortcutStopped: 'The shortcut stopped. Use the tray menu.',
   },
 
   captureErrors: {
     no_camera: 'No camera found. Connect one.',
-    camera_blocked: 'Windows is blocking the camera.',
+    camera_blocked: `${MAC ? 'macOS' : 'Windows'} is blocking the camera.`,
     camera_in_use: 'Another app is using the camera. Close it first.',
     camera_dark: 'The camera is covered or the room is too dark.',
     no_signing: "We didn't see any signing. Nothing was typed.",
@@ -63,11 +72,11 @@ export const WORDS = {
   } satisfies Record<CaptureError, string>,
 
   serviceErrors: {
-    offline: 'No internet. Nothing was typed.',
+    offline: "We can't reach our server. Check your internet, then try again. Nothing was typed.",
     busy: "Translation isn't working right now. Nothing was typed.",
     server: "Translation isn't working right now. Nothing was typed.",
     unauthorised: "Translation isn't working right now. Nothing was typed.",
-    no_credit: 'The translation limit has been reached.',
+    no_credit: 'No translation credit is left. Nothing was typed. Judges: enter your code in Open Signstroke.',
     bad_clip: "This clip couldn't be read. Please sign again.",
   } satisfies Record<ServiceError, string>,
 
@@ -112,13 +121,11 @@ export const WORDS = {
     fullEnglish: 'Full English',
     editLabel: 'Edit the English',
     willBeTypedIn: 'Will be typed in ', // the app name follows, in bold
-    faceNote: 'Face and expression are not shown. Check questions and “not”.',
-    drawing: 'Drawing your hands…',
+    faceNote: 'This shows your hands, not your expression. A little of your face or clothes may show. Check questions and “not”.',
+    drawing: 'Getting your hands from the video…',
     notTrackedHere: 'Hand not tracked here',
-    handsFailed: "We couldn't draw your hands clearly. Please check the English.",
-    handsLabel: 'Drawing of your hands, with the English for this moment',
-    left: 'L',
-    right: 'R',
+    handsFailed: "We couldn't show your hands clearly. Please check the English.",
+    handsLabel: 'Your hands from the video, with the English for this moment',
     type: 'Type it',
     again: 'Sign again',
     discard: 'Discard',
@@ -149,7 +156,7 @@ export const WORDS = {
     checkLast: 'Check last one',
     copyLast: 'Copy last',
     shortcut: 'Shortcut',
-    shortcutWin: 'Double-press Windows',
+    shortcutWin: `Double-press ${MAIN_KEY}`,
     shortcutSpace: 'Double-press Space',
     startAtLogin: 'Start at login',
     withdraw: 'Withdraw consent',
@@ -158,3 +165,4 @@ export const WORDS = {
     quit: 'Quit',
   },
 } as const;
+export const IS_MAC = MAC;

@@ -1,0 +1,31 @@
+# Types, tests and build on every push and pull request. Uses no secret and never calls Sign-Speak.
+name: CI
+
+on:
+  push:
+    branches: ['**', '!mac'] # mac has its own check
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install packages
+        run: npm ci
+      - name: Build the keyboard helper
+        run: npm run build:helper
+      - name: Types, app tests, build
+        run: npm run check
+      # Not part of "npm run check": these names end in .check.mjs. They use the fake Sign-Speak on 127.0.0.1.
+      - name: Server tests
+        run: node --test "server/test/*.check.mjs"

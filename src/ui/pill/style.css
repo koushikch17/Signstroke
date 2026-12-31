@@ -1,1 +1,35 @@
-html, body, main { margin: 0; height: 100%; }
+/* The window is LIMITS.pillSize, 380 x 120, and see-through around the pill. */
+html, body, main { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+[hidden] { display: none !important; }
+.pill {
+  box-sizing: border-box; margin: 2px; height: calc(100% - 4px); padding: 6px 12px; display: flex; align-items: center; gap: 12px;
+  border: 2px solid #5b6472; border-radius: 18px; background: #14171c; color: #fff; font: 600 15px/19px "Segoe UI", system-ui, sans-serif;
+  user-select: none; cursor: default;
+}
+.side { flex: 1; min-width: 0; }
+p { margin: 0; }
+.text:has(~ .detail:not([hidden])) { font-size: 14px; line-height: 18px; }
+.hands { flex: none; width: 124px; height: 93px; border-radius: 10px; background: #232830; }
+/* Hands and buttons together: both get a little smaller, so everything still fits. */
+.hands:not([hidden]) + .side:has(.buttons:not([hidden])) .text { font-size: 14px; line-height: 18px; }
+.hands:has(+ .side > .buttons:not([hidden])) { width: 88px; height: 66px; }
+.label { color: #cdd5e0; font-size: 12px; line-height: 16px; font-weight: 400; }
+.detail { color: #dfe6ef; font-size: 13px; line-height: 17px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.sign { flex: none; display: none; box-sizing: border-box; width: 26px; height: 26px; border-radius: 50%; }
+[data-sign="busy"] .sign { display: block; border: 4px solid #4b5563; border-top-color: #fff; animation: turn 1s linear infinite; }
+[data-sign="recording"] { border-color: #ff4d4d; box-shadow: inset 0 0 0 2px #ff4d4d; }
+[data-sign="recording"] .sign { display: block; background: #ff4d4d; animation: beat 1s ease-in-out infinite; }
+[data-sign="playing"] .sign { display: block; width: 0; height: 0; border-radius: 0; border: 11px solid transparent; border-left: 18px solid #7fd4ff; border-right: 0; }
+@keyframes turn { to { transform: rotate(1turn); } }
+@keyframes beat { 50% { transform: scale(.7); opacity: .8; } }
+
+.buttons { display: flex; gap: 8px; margin-top: 5px; }
+.button {
+  flex: 1 1 auto; min-width: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 44px; padding: 0 8px; border: 1px solid #8a94a3; border-radius: 10px; background: #2c333d; color: #fff;
+  font: 600 13px/16px "Segoe UI", system-ui, sans-serif; cursor: pointer;
+}
+.button:hover { background: #3b4451; }
+.button:active { background: #4b5666; }
+@media (prefers-reduced-motion: reduce) { .sign { animation: none !important; } }
+@media (forced-colors: active) { .sign { forced-color-adjust: none; } }

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signstroke: ASL to English, typed where your cursor is</title>
+<meta name="description" content="A Windows app for people who sign. Sign in ASL, and the English is typed where your cursor is.">
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light dark; --text: #1b1d22; --soft: #555b66; --back: #fff; --box: #f3f4f7; --line: #868d99; --link: #0b57b8; --button: #0b57b8; --on: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --text: #eceef2; --soft: #b0b7c3; --back: #15171b; --box: #1f2228; --line: #7d8592; --link: #8ebcff; --button: #8ebcff; --on: #10131a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--back); color: var(--text); font: 1.0625rem/1.6 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 42rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .75rem; }
+  h2 { font-size: 1.25rem; margin: 2.25rem 0 .5rem; }
+  p, ul, ol { margin: .5rem 0; } ul, ol { padding-left: 1.4rem; } li { margin: .3rem 0; }
+  .lead { font-size: 1.2rem; }
+  .note { background: var(--box); border-left: 4px solid var(--line); padding: .75rem 1rem; margin: 1.25rem 0; }
+  .soft { color: var(--soft); }
+  a { color: var(--link); }
+  a.button { display: inline-block; background: var(--button); color: var(--on); padding: .7rem 1.2rem; border-radius: .4rem; text-decoration: none; font-weight: 600; margin: .75rem 0 .25rem; }
+  a:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Signstroke</h1>
+  <p class="lead">Sign in ASL, and the English is typed where your cursor is. A Windows app for people who sign.</p>
+  <p class="note"><strong>Not for emergencies or for talking with police.</strong> Signstroke never contacts anyone. Adults only.</p>
+
+  <a class="button" href="https://github.com/koushikch17/Signstroke/releases">Download for Windows</a>
+  <p class="soft">For 64-bit Windows. The app is not signed, so Windows will probably warn you. The <a href="https://github.com/koushikch17/Signstroke#try-it-in-two-minutes">steps on GitHub</a> show how to check the file.</p>
+
+  <!-- TO FILL: video link -->
+  <p class="soft">The video will be linked here. On a Mac or a phone the app does not run.</p>
+
+  <h2>What it does</h2>
+  <ol>
+    <li>Double-press the Windows key in the app you are using.</li>
+    <li>Sign to your camera, then tap the Windows key once.</li>
+    <li>The English is typed at your cursor.</li>
+  </ol>
+  <p>A message that our rules flag as serious, private or doubtful is not typed. It opens a review first. You see your real hands from the video with the full English, and nothing is typed until you press Type it.</p>
+
+  <h2>Your video</h2>
+  <ul>
+    <li>Your full video, including your face, goes through this server to Sign-Speak, which translates it.</li>
+    <li>Sign-Speak may keep it for 30 days or longer and use it to train AI.</li>
+    <li>This server stores no video and no text.</li>
+  </ul>
+  <p><a href="https://github.com/koushikch17/Signstroke/blob/main/docs/PRIVACY.md">More about privacy</a></p>
+
+  <h2>Limits</h2>
+  <ul>
+    <li>The translation can be wrong, and a serious message can be missed by the check.</li>
+    <li>The review picture is not a perfect cut. A little of your clothes, wall or face can show. It does not show your expression, which is part of ASL.</li>
+    <li>No Deaf signer has tested it yet.</li>
+    <li>Windows only.</li>
+  </ul>
+
+  <h2>Code</h2>
+  <p><a href="https://github.com/koushikch17/Signstroke">Signstroke on GitHub</a>, under the MIT License. Made for the Sign-Speak hackathon, December 2026.</p>
+</main>
+</body>
+</html>
