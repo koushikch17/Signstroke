@@ -3,6 +3,7 @@
 // swiftc -swift-version 5 test/mac/typing.swift -o native/bin/typing && ./native/bin/typing [path of keys]
 import AppKit
 import ApplicationServices
+import Carbon.HIToolbox
 
 var bad = 0
 func check(_ name: String, _ ok: Bool, _ got: String = "") { if !ok { bad += 1 }; print("\(ok ? "ok  " : "FAIL") \(name)\(got.isEmpty ? "" : ": " + got)") }
@@ -109,7 +110,16 @@ send("begin"); let own = next(); wait(0.5)
 got = insert("insert", 3, "WRONG"); check("a password box: nothing is typed", got == "inserted 3 password" && secret.stringValue.isEmpty, "\(own.hasPrefix("start 3") ? "" : own + ", ")\(got)")
 send("idle"); window.makeFirstResponder(plain); wait(0.5)
 send("begin"); _ = next(); wait(0.5)
-got = insert("insert", 4, "Hello."); wait(0.5); check("an ordinary box in the same window gets the text", got == "inserted 4 ok" && plain.stringValue == "Hello.", got)
+// Late, lost, or twice? The helper's answer alone does not say, so look at the box itself.
+let sent = Date()
+got = insert("insert", 4, "Hello.")
+let answeredMs = Int(Date().timeIntervalSince(sent) * 1000)
+wait(4, until: { plain.stringValue == "Hello." })
+let seenMs = Int(Date().timeIntervalSince(sent) * 1000), arrived = plain.stringValue == "Hello."
+wait(0.8)
+let held = plain.stringValue.count, secure = IsSecureEventInputEnabled()
+let story = got + ", answer after " + String(answeredMs) + " ms, text there: " + (arrived ? "yes" : "no") + " after " + String(seenMs) + " ms, at the end " + String(held) + " of 6 characters, secure input " + (secure ? "on" : "off")
+check("an ordinary box in the same window gets the text, once", got == "inserted 4 ok" && plain.stringValue == "Hello.", story)
 send("idle"); send("begin"); _ = next(); window.makeFirstResponder(secret); wait(0.5)
 got = insert("insert", 5, "WRONG"); check("the focus moved to the password box: nothing is typed", got != "inserted 5 ok" && !got.contains("partial") && secret.stringValue.isEmpty, got)
 
