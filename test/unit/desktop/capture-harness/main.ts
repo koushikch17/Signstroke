@@ -32,6 +32,9 @@ const send = <K extends keyof Events>(name: K, data: Events[K]): void => win.web
 const js = <T>(code: string): Promise<T> => win.webContents.executeJavaScript(code) as Promise<T>;
 const state = (s: State, notice?: Notice, label?: string): void => send('state', { state: s, ...(notice && { notice }), ...(label && { label }) });
 const text = (): Promise<string> => js<string>(`document.querySelector('[role=status]').textContent`);
+const hint = (): Promise<string> => js<string>(`document.querySelector('.detail').hidden ? '' : document.querySelector('.detail').textContent`);
+/** The signer's own picture: the camera's stream itself, playing, in a plain video element. */
+const mirrored = (): Promise<boolean> => js<boolean>(`(v => !v.hidden && !v.paused && v.videoWidth > 0 && v.srcObject === cams.at(-1))(document.querySelector('.mirror'))`);
 const tracksEnded = (): Promise<boolean> => js<boolean>(`cams.length > 0 && cams.every(s => s.getTracks().every(t => t.readyState === 'ended'))`);
 const forget = (): Promise<unknown> => js(`cams.length = 0; void 0`);
 
@@ -103,7 +106,7 @@ const cancelled: Notice = { text: WORDS.notice.cancelledRecording, actions: [] }
 const fits = (): Promise<{ sizes: number[]; inside: boolean; cut: boolean }> => js(`({
   sizes: [...document.querySelectorAll('button')].map(b => b.getBoundingClientRect()).map(r => Math.min(r.width, r.height)),
   inside: [...document.querySelectorAll('.pill, .pill *')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }),
-  cut: [...document.querySelectorAll('.text, .label, button')].some(e => e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight),
+  cut: [...document.querySelectorAll('.text, .label, [data-sign="recording"] .detail, button')].some(e => e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight),
 })`);
 async function checkFits(name: string, buttons: number): Promise<void> {
   const f = await fits();
@@ -130,7 +133,7 @@ async function camera(): Promise<void> {
 async function endings(): Promise<void> {
   await open('pill');
   let id = await live(); await sleep(50);
-  check('recording words', await text() === WORDS.pill.recording('win')); await shot('recording');
+  check('recording words', await text() === WORDS.pill.recording('win')); await sleep(300); check('own picture is live while recording', await mirrored()); await checkFits('recording', 0); await shot('recording');
   send('capture:cancel', { id }); state('notice', cancelled); await sleep(400);
   check('cancel while recording: tracks ended, nothing answered', await tracksEnded() && !got('capture:done', id) && !got('capture:failed', id));
 
@@ -217,7 +220,7 @@ async function notices(): Promise<void> {
   for (const s of ['preparing', 'recording', 'translating', 'typing', 'notice'] as const)
     for (const label of ['', WORDS.labels.sample]) { state(s, offer('cancel'), label); await sleep(30); await checkFits(`${s}${label && ' with a label'}`, 1); }
   state('preparing', offer('cancel'), WORDS.labels.sample); await shot('preparing-sample');
-  check('the camera picture is nowhere in the page', await js(`document.querySelectorAll('video, img').length === 0`));
+  check('no camera picture outside a recording', await js(`document.querySelectorAll('img').length === 0 && [...document.querySelectorAll('video')].every(v => v.hidden && !v.srcObject)`));
 }
 /** The same page with invented hands (fake-hands.ts). */
 async function hands(): Promise<void> {
@@ -227,12 +230,12 @@ async function hands(): Promise<void> {
   const gaps = tracked.data.frames.slice(1).map((f, i) => f.t - (tracked.data.frames[i]?.t ?? 0));
   check('hands: at most 8 a second', gaps.every(g => g > 0.115), Math.min(...gaps));
   await js(`fakeHands.goneAt = 0.6; void 0`); id = await live(); state('recording', offer('cancel')); await sleep(1300);
-  check('stopping words', [1, 2].map(n => WORDS.pill.stoppingIn(n)).includes(await text()), await text());
+  check('stopping words are a hint, how to stop stays', [1, 2].map(n => WORDS.pill.stoppingIn(n)).includes(await hint()) && await text() !== '', await hint());
   await checkFits('hands, countdown and a button together', 1); await shot('stopping');
   const lowStop = await until('capture:autostop', id); const lowDone = await until('capture:done', id);
   check('hands down: stops by itself, not cut', lowStop.data.reason === 'hands_low' && !lowDone.data.clip.cutAtEnd);
   await js(`window.fakeHands = { edge: true }; void 0`); id = await live(); await sleep(1500);
-  check('framing words after a second at the edge', await text() === WORDS.pill.framing, await text()); await shot('framing'); send('capture:cancel', { id });
+  check('framing words after a second at the edge', await hint() === WORDS.pill.framing && await text() === WORDS.pill.recording('win'), await hint()); await checkFits('framing', 0); await shot('framing'); send('capture:cancel', { id });
   await js(`window.fakeHands = { throwAt: 0.5 }; void 0`); id = await live(); await sleep(1200); send('capture:stop', { id });
   const broke = await until('capture:done', id);
   check('tracker breaks: recording survives, tracked false', !broke.data.facts.tracked && broke.data.frames.length === 0 && await js(`fakeHands.closed === 1`));
@@ -315,7 +318,7 @@ async function stopTime(): Promise<void> {
 async function limit(): Promise<void> {
   await open('pill'); await forget();
   const id = await live(), from = (await until('capture:live', id)).at;
-  await sleep(LIMITS.warnSec * 1000 + 300); check('warning words', await text() === WORDS.pill.nearLimit, await text()); await shot('near-limit');
+  await sleep(LIMITS.warnSec * 1000 + 300); check('time left, and how to stop stays', await hint() === WORDS.pill.nearLimit(5) && await text() === WORDS.pill.recording('win'), await hint()); await checkFits('time left', 0); await shot('near-limit');
   const stop = await until('capture:autostop', id, 8000), done = await until('capture:done', id);
   keep('camera-limit', done, await recorded());
   check('time limit stops by itself, cutAtEnd', stop.data.reason === 'time' && done.data.clip.cutAtEnd && done.data.facts.cutAtEnd && await tracksEnded(), (stop.at - from) / 1000);

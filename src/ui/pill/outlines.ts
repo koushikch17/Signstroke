@@ -6,7 +6,7 @@ const BONES: readonly (readonly [number, number])[] = [
 ];
 const COLOUR = { L: '#7fd4ff', R: '#ffd166' } as const;
 
-/** Lines only, never the camera picture. Mirrored for the camera, so moving right looks like moving right. */
+/** Lines only. mirror: moving right looks like moving right. */
 export function drawHands(canvas: HTMLCanvasElement, frame: HandFrame | null, mirror: boolean): void {
   const pen = canvas.getContext('2d'), { width: w, height: h } = canvas;
   if (!pen) return;

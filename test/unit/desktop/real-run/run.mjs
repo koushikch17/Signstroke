@@ -70,7 +70,7 @@ const temp = await mkdtemp(join(tmpdir(), 'signstroke-real-')), dist = join(temp
 for (const d of ['ui', 'preload']) await cp(join('dist', d), join(dist, d), { recursive: true });
 await build({ bundle: true, logLevel: 'warning', platform: 'node', format: 'cjs', target: 'node24', external: ['electron'], entryPoints: [join(here, 'main.ts')], outfile: join(dist, 'real/main.cjs') });
 const hands = resolve('test/unit/desktop/capture-harness/fake-hands.ts');
-if (!clipId) await build({ bundle: true, logLevel: 'warning', platform: 'browser', format: 'esm', target: 'chrome156', entryPoints: ['src/ui/pill/index.ts'], outdir: join(dist, 'ui/pill'), plugins: [{ name: 'fake-hands', setup(b) { b.onResolve({ filter: /\/hands\/index\.ts$/ }, () => ({ path: hands })); } }] });
+if (!clipId) await build({ bundle: true, logLevel: 'warning', platform: 'browser', external: ['/fonts/*'], format: 'esm', target: 'chrome156', entryPoints: ['src/ui/pill/index.ts'], outdir: join(dist, 'ui/pill'), plugins: [{ name: 'fake-hands', setup(b) { b.onResolve({ filter: /\/hands\/index\.ts$/ }, () => ({ path: hands })); } }] });
 await mkdir(join(temp, 'out'), { recursive: true });
 
 // ----- the run -----

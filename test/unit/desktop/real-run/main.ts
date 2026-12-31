@@ -284,7 +284,7 @@ async function run(): Promise<void> {
   const watching = guard.next(); // asked first, so its answer cannot go to someone else
   // Before the first await: the app has to register its pages before Electron is ready.
   // Stand-ins only for the clipboard, the settings link and the second shortcut. Spawn, show, focus and tray are the real ones.
-  const starting = runApp({ argv: ['electron', '.', `--api=${plan.api}`, '--keys-test'], userData: plan.userData, parts: { ...realParts, spawn: spawnKeys, copy: async () => {}, openExternal: async () => {}, hotkey: () => true } }); starting.catch(() => { /* told below */ });
+  const starting = runApp({ argv: ['electron', '.', `--api=${plan.api}`, '--keys-test', '--at-login'], userData: plan.userData, parts: { ...realParts, spawn: spawnKeys, copy: async () => {}, openExternal: async () => {}, hotkey: () => true } }); starting.catch(() => { /* told below */ });
   if (await watching !== 'ready') throw stop('guard.exe has no hooks'); await must('handsoff', 'hands off'); await must(`own ${process.pid}`, 'own');
   adopt(await step(starting));
   await step(until('keys.exe', () => running.ctx().helper === 'up'));

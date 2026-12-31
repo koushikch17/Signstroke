@@ -15,7 +15,6 @@ const [samples, settings] = await Promise.all([
 ]);
 mountWelcome(root(), {
   samples,
-  onAgree: () => { quiet(api.call('settings:set', { consentAt: new Date().toISOString() }).then(s => { if (s.consentAt) return close(); })); }, // main writes its own time
   onNotNow: () => { quiet(close()); },
   onSample: sample => { quiet(api.call('sample:start', { sample })); },
   onJudgeCode: code => api.call('judge:code', { code }),

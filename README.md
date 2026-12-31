@@ -6,47 +6,42 @@ Made for the Sign-Speak hackathon, December 2026. Translation by Sign-Speak's IR
 
 **Not for emergencies or for talking with police.** Signstroke never contacts anyone. Adults only.
 
-> **This copy has no sample clips and no pictures of them.** Sign-Speak has not said yet whether its computer-made clips may be public. The app then says: "No samples are installed in this copy."
+**Website:** [signstroke-theta.vercel.app](https://signstroke-theta.vercel.app)
 
 <!-- TO FILL: video link -->
-> **Still to come here:** the video link.
 
 ## Try it in two minutes
 
-You need 64-bit Windows and an internet connection. We tested on one Windows 11 laptop. The samples need no camera.
+You need 64-bit Windows and an internet connection. We tested on one Windows 11 laptop. You also need a webcam.
 
-<!-- DELETE THE NEXT LINE when /api/health of our server says ready: true and the released app has its address. -->
-> **Our server is not online yet.** Until it is, the samples say that translation isn't working. Choose **Try a recorded sample** there: it shows a saved real answer.
-
-1. Download `Signstroke-Setup-0.1.0.exe` from [Releases](https://github.com/koushikch17/Signstroke/releases). There is also a zip that runs without installing.
+1. Download `Signstroke-Setup-0.1.1.exe` from [Releases](https://github.com/koushikch17/Signstroke/releases). There is also a zip that runs without installing.
 2. Check the file. In PowerShell, in your download folder:
 
    ```powershell
-   Get-FileHash .\Signstroke-Setup-0.1.0.exe
+   Get-FileHash .\Signstroke-Setup-0.1.1.exe
    ```
 
    The result must match the line in `SHA256SUMS.txt` on the same page. Capital letters do not matter.
 3. Run it. Windows will probably warn you, see below.
-4. On the welcome screen, under **Try a sample**, choose **Ordinary message**. A computer-made signer plays instead of your camera, and the English should appear in the practice box.
-5. Choose **Serious message**. This one is made to open the review. Look at the hands and the English, then press **Type it** or **Discard**.
-6. Now your own signing. Read the consent text and press **I agree**. This closes the welcome screen. To see it again, use the tray icon, then **Open Signstroke**. Open Notepad, click in it, and double-press the **Windows** key. Sign when it says **Sign now**, then tap **Windows** once.
+4. On the welcome screen, read the consent text and press **I agree**. The screen then says that Signstroke is ready. You can close it: the app keeps running near the clock. To see it again, start Signstroke from the Start menu, or use the tray icon, then **Open Signstroke**. Open Notepad, click in it, and double-press the **Windows** key. Sign when it says **Sign now**, then press **Windows** once. The bar shows how to stop, and your own camera picture like a mirror.
 
-Samples are translated live, so the English can differ from what was meant. The welcome screen shows what was meant.
+This copy has no sample films. The welcome screen says so. We made some with Sign-Speak's computer-made signer for our tests, and we asked Sign-Speak whether they may be public.
 
 | To do this | Do this |
 |---|---|
 | Start | Double-press **Windows**, or **Ctrl+Alt+S**, or the tray menu |
-| Stop | Tap **Windows** once, or put your hands down and wait. It stops by itself after 25 seconds |
+| Stop | Press **Windows** once, or put your hands down and wait. It stops by itself after 25 seconds, and the last 5 are counted down |
 | Cancel | **Esc** while you record. While it translates: **Cancel** on the bar or in the tray |
 | Use Space instead of Windows | Tray menu, **Shortcut** |
 
 ### The Windows warning
 
-The app is not signed with a certificate, so Windows does not know it.
+The app is new and not signed with a certificate, so your browser and Windows do not know it yet. The checksum above is your way to check that you have our file.
 
-- If your browser warns about the download, choose **Keep**.
+- **Edge** says it "isn't commonly downloaded": in the downloads list, choose the three dots next to the file, then **Keep**. Then choose the small arrow next to **Delete**, then **Keep anyway**.
+- **Chrome** may warn too: choose **Keep** in the downloads list.
 - If you see "Windows protected your PC", choose **More info**, check that the name is the file you downloaded, then **Run anyway**.
-- If there is no **Run anyway**, Windows or your company blocks the app. Please leave that protection on and watch the video instead.
+- If there is no **Run anyway**, Windows or your company blocks the app. Please leave that protection on.
 
 ### Judges
 
@@ -111,8 +106,8 @@ More in [docs/PRIVACY.md](docs/PRIVACY.md).
 - The judge code works until the end of January 6, 2027, Eastern time. After that one message fails, and then the app uses the public credit without saying so.
 
 **The product**
-- Windows only, and the installer is not signed. Nobody has installed the app from the installer yet.
-- This version has not been used by a real person with their own webcam and their own signing. The tests used computer-made clips and stand-ins.
+- Windows only, and the installer is not signed. It was installed from the installer on one PC, ours.
+- One person, the maker, has used the installed app with their own webcam once: the English was typed in Notepad after about 29 seconds. That was shortly before the last changes to the bar, the welcome screen and the look of the review. That recording ran into the 25-second limit and was typed without a review, which it should not have been. Version 0.1.1 corrects this. No Deaf signer has tested it. All other tests used computer-made clips and stand-ins.
 - One message at a time, up to 25 seconds. It is not live captioning.
 
 ## What was tested
@@ -125,10 +120,11 @@ All on one Windows 11 laptop, on December 31, 2026. Where a real part was replac
 | Whole app with a computer-made clip as the webcam: real recording, hand tracking, check and review. Three clips, three times each | 9 of 9 as expected | Keys and the text field were scripted. The translations were the real ones from below, sent again after 10 seconds |
 | The same, live with IRIS 5, two clips twice each | 4 of 4 right, see below | Keys and the text field were scripted |
 | Typing 660 characters in Notepad | 4 of 4 runs exact | Text came from the test |
+| The final version: recording, and the whole app from the shortcut to the typed text | 545 checks pass, and 40 more with two of the clips as the webcam | Keys, the text field, translations and most cameras were stand-ins |
 | Password boxes on web pages in Chrome and Edge | refused, 32 of 32 | Test pages |
 | Shortcut and typing by hand | all 9 steps pass | An earlier version of the typing helper |
 | Cutting out the hands, on two public clips in which a hand touches the face | 214 pictures looked at one by one: no eye, nose or mouth shows | Other people's clips, not our own users |
-| Server | 117 checks pass | Sign-Speak was a stand-in, except for the real translations below. The server is not online yet |
+| Server | 117 checks pass | Sign-Speak was a stand-in, except for the real translations below. The server is online since December 31, 2026 |
 
 ### Real translations
 
@@ -143,14 +139,14 @@ Four computer-made clips, sent through our server to the real IRIS 5. These are 
 
 The third line shows the risk: "I am going home now" came back as "went home today" with a high score, and it is typed without a review.
 
-Then we played two of the clips to the whole app, as if they were the webcam, live, at 6:56 AM and again at 8:15 AM with the finished code. Both times the answers were the same:
+Then we played two of the clips to the whole app, as if they were the webcam, live, at 6:56 AM and again at 8:15 AM, before the last changes to the look. Both times the answers were the same:
 
 | Meant to say | What came back | What the app did |
 |---|---|---|
 | I finished work. I am going home now. | I finished work and I'm going home now. | Typed it. This time it is right |
 | Please keep this private. I am leaving my job. | Please keep this a secret: I'm leaving my job. | Opened the review, and typed it after **Type it** |
 
-So the same signing can come back right once and wrong another time. The answers took 8 to 19 seconds. Most of that was waiting for Sign-Speak.
+So the same signing can come back right once and wrong another time. The answers took 8 to 19 seconds, and about 29 seconds the one time a person used it with a webcam. Most of that was waiting for Sign-Speak.
 
 ## Run it from source
 
@@ -175,7 +171,7 @@ cd Signstroke
 npm.cmd run dev
 ```
 
-- The whole app with the computer-made clips as the webcam: `npm.cmd run e2e`
+- The tests of the whole app, `npm.cmd run e2e`, need the computer-made clips. They are not in this copy, so those tests are skipped
 - Server tests: `node --test "server/test/*.check.mjs"`
 - The app with our own server on your PC: [docs/DEPLOY.md](docs/DEPLOY.md), "Test on this laptop"
 - Installer and zip: `npm.cmd run dist`
@@ -187,7 +183,7 @@ npm.cmd run dev
 | `src/gate` | the check that decides: type or review |
 | `src/hands`, `src/review` | finding the hands, cutting them out, the review |
 | `server` | the server between the app and Sign-Speak |
-| `samples` | the computer-made sample clips |
+| `samples` | the tools for the computer-made sample clips. The clips are not in this copy |
 | `contracts` | types, limits and every text on the screen |
 
 ## What comes next
@@ -201,4 +197,4 @@ These are plans, not promises.
 
 ## Licences
 
-Signstroke is under the [MIT License](LICENSE). It uses Electron, Mediabunny and Google's MediaPipe with two of its models. Their licences are in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
+Signstroke is under the [MIT License](LICENSE). It uses Electron, Mediabunny and Google's MediaPipe with two of its models. The website and the welcome window use the fonts Anybody and Onest. Their licences are in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).

@@ -1,4 +1,5 @@
-# Compiles and checks the Mac test version. Only for branch "mac", or started by hand. Uses no secret and never calls Sign-Speak.
+# Compiles and checks the Mac test version. Only for branch "mac", or started by hand. Uses no secret and never calls our server or Sign-Speak:
+# the packaged app holds the real address, but here it only opens its pages (--smoke), and the app tests talk to the fake server on this machine.
 name: Mac check
 
 on:
@@ -70,9 +71,10 @@ jobs:
           codesign --force --deep --sign - "$app"
           codesign --verify --deep --strict "$app"
           test -x "$app/Contents/Resources/keys"
+          grep -qF "https://signstroke-theta.vercel.app" dist/main/index.cjs
           "$app/Contents/MacOS/Signstroke" --smoke
           mkdir release/upload
-          ditto -c -k --keepParent "$app" release/upload/Signstroke-mac-test-arm64.zip
+          ditto -c -k --keepParent "$app" release/upload/Signstroke-mac-real-arm64.zip
           cd release/upload
           shasum -a 256 -- *.zip | tee SHA256SUMS.txt
       # Sign-Speak keys start with s8k_. grep: 0 is found, 1 is not found, more is a fault.
@@ -86,11 +88,20 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && steps.nokey.outcome == 'success' }}
         with:
-          name: signstroke-mac-test-${{ matrix.os }}
+          name: signstroke-mac-real-${{ matrix.os }}
           path: release/upload/
           if-no-files-found: error
           retention-days: 14
-      # Last, so that a failure here does not keep the package away. fn is pressed by program: no finger, and no camera.
+      # From here on after the upload, so that a failure does not keep the package away.
+      - name: The recorder, with a made-up camera, and our server's own check of the clips
+        if: ${{ !cancelled() }}
+        timeout-minutes: 6
+        run: node test/unit/desktop/capture-harness/run.mjs first endings limit
+      - name: The whole app, with a made-up camera, helper and server
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        run: node test/unit/desktop/shell-harness/run.mjs scenarios-typed scenarios-review first-run start-again limit-key basics
+      # fn is pressed by program: no finger.
       - name: Real typing in TextEdit, and none in a password box
         if: ${{ !cancelled() }}
         timeout-minutes: 5

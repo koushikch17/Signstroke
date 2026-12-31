@@ -86,5 +86,6 @@ export function startFake({ port = LIMITS.fakePort, scenario = 'normal', workMs 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const scenario = process.argv.find(a => a.startsWith('--scenario='))?.slice(11) ?? 'normal';
   if (!SCENARIOS.includes(scenario)) { console.error(`unknown scenario. Use one of: ${SCENARIOS.join(', ')}`); process.exit(1); }
-  void startFake({ scenario }).then(({ url }) => { console.log(`fake server on ${url}, scenario ${scenario}`); }); // no await here: the Mac test app holds this file as CommonJS
+  const { url } = await startFake({ scenario });
+  console.log(`fake server on ${url}, scenario ${scenario}`);
 }

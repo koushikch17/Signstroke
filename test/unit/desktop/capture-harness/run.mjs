@@ -11,6 +11,7 @@ import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { BufferSource, EncodedPacketSink, Input, MP4 } from 'mediabunny';
 import { inspectMp4 } from '../../../../tools/fake-server.mjs';
+import { clipSeconds } from '../../../../server/lib/mp4.mjs';
 
 const AT_ONCE = 2;
 const ALONE = ['tracker', 'tracker-early'];                                   // they measure milliseconds, so nothing else may run
@@ -28,7 +29,7 @@ await writeFile(join(base, 'ui/samples/manifest.json'), '[]'); // the samples pa
 await build({ bundle: true, logLevel: 'warning', platform: 'node', format: 'cjs', target: 'node24', external: ['electron'], entryPoints: [join(here, 'main.ts')], outfile: join(base, 'harness/main.cjs') });
 for (const name of ['hands', 'timed']) {
   const file = join(here, name === 'hands' ? 'fake-hands.ts' : 'timed-hands.ts'), outdir = join(base, `ui/pill-${name}`);
-  await build({ bundle: true, logLevel: 'warning', platform: 'browser', format: 'esm', target: 'chrome156', entryPoints: ['src/ui/pill/index.ts'], outdir, plugins: [{
+  await build({ bundle: true, logLevel: 'warning', platform: 'browser', external: ['/fonts/*'], format: 'esm', target: 'chrome156', entryPoints: ['src/ui/pill/index.ts'], outdir, plugins: [{
     name: 'other-hands', setup(b) { b.onResolve({ filter: /\/hands\/index\.ts$/ }, a => (resolve(a.importer) === resolve(file) ? undefined : { path: file })); },
   }] });
   await cp('src/ui/pill/index.html', join(outdir, 'index.html'));
@@ -68,6 +69,7 @@ async function run(part) {
     const bytes = await readFile(c.file), mp4 = inspectMp4(bytes), hole = await holes(bytes);
     report(`${c.name}: no hole in the video`, hole.longest < 0.5, hole);
     report(`${c.name}: h264, no moof`, mp4?.h264 === true && mp4.fragmented === false, mp4);
+    const seconds = clipSeconds(bytes); report(`${c.name}: our real server would take it`, seconds !== null, { seconds });
     if (c.wall !== null) report(`${c.name}: length is right`, Math.abs(c.clip.durationSec - c.wall) < 0.15, { seconds: c.clip.durationSec, wall: c.wall });
     lines.push(`     ${c.bytes} bytes, ${c.clip.width}x${c.clip.height}, cutAtEnd ${c.clip.cutAtEnd}, facts ${JSON.stringify(c.facts)}`);
   }

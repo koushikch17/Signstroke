@@ -23,7 +23,7 @@ export async function startCamera(options: CaptureOptions): Promise<RunningCaptu
   const handsReady = prepareHands(); // nearly always ready since long; if not, it loads while the camera opens
   try { stream = await opening; } catch (e) { alive(); throw fail(errorCode(e)); }
 
-  const video = document.createElement('video'); // never added to the page: nobody sees the picture
+  const video = document.createElement('video'); // for the picture check and the hands. The page shows the stream in an element of its own
   const track = stream.getVideoTracks()[0];
   const release = (): void => {
     for (const t of stream.getTracks()) t.stop();
@@ -36,6 +36,7 @@ export async function startCamera(options: CaptureOptions): Promise<RunningCaptu
     video.muted = true; video.playsInline = true; video.srcObject = stream;
     video.play().catch(() => { /* the picture check notices */ });
     await waitForPicture(video, track, alive);
+    options.onStream?.(stream);
     await handsReady; // before the first recorded picture, see hands.ts
     alive();
     if (track.readyState === 'ended') throw fail('no_camera');
@@ -122,7 +123,7 @@ function record(options: CaptureOptions, stream: MediaStream, track: MediaStream
     if (dead) throw fail('cancelled');
     if (tooShort(seconds - live)) throw fail('no_signing'); // a slip of the key, not a message
     let out: Clip;
-    try { out = { ...await remux(await new Blob(parts).arrayBuffer()), mime: 'video/mp4', cutAtEnd: cutBy(ended ?? 'key'), source }; }
+    try { out = { ...await remux(await new Blob(parts).arrayBuffer()), mime: 'video/mp4', cutAtEnd: cutBy(ended ?? 'key', seconds, size), source }; }
     catch { throw fail('bad_clip'); }
     if (dead) throw fail('cancelled');
     if (out.bytes.length > LIMITS.maxUploadBytes || tooShort(out.durationSec)) throw fail('bad_clip');

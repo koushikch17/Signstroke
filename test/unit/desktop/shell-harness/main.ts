@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import type { NoticeAction } from '../../../../contracts/ipc.ts';
 import type { CaptureFacts, JobReply } from '../../../../contracts/types.ts';
 import { WORDS } from '../../../../contracts/words.ts';
+import { LIMITS } from '../../../../contracts/limits.ts';
 import { fromIris } from '../../../../contracts/iris.ts';
 import normal from '../../../../contracts/fixtures/normal.json';
 import serious from '../../../../contracts/fixtures/serious.json';
@@ -19,7 +20,7 @@ import { loadManifest, loadReply } from '../../../../src/main/samples.ts';
 import { iconPixels } from '../../../../src/main/tray.ts';
 import {
   alive, approve, arrived, boot, cameraFreed, check, clipShown, control, copied, crash, desk, edit, ended, fronted, hang, js, keys, lock, openedLinks, pageBack, pidOf, pillButtons, pillClick, pillSays, pillText, places, plan, quit, readyAgain, record, report,
-  reviewClick, reviewEnglish, reviewGone, reviewHas, reviewJs, reviewOpen, reviewSays, running, scenario, shot, sign, sleep, state, titleBarClose, tracksEnded, trayClick, until,
+  reviewClick, reviewEnglish, reviewGone, reviewHas, reviewJs, reviewOpen, reviewSays, running, scenario, shot, sign, sleep, state, titleBarClose, tracksEnded, trayClick, until, told,
 } from './kit.ts';
 
 const N = WORDS.notice, P = WORDS.pill, R = WORDS.review, S = WORDS.serviceErrors, SENT = N.sentTo('Notepad');
@@ -61,7 +62,7 @@ async function cancelledReading(id: string, recordMs: number): Promise<void> {
   for (const how of ['Cancel', 'lock, then Cancel', 'Cancel, then a new start at once'] as const) {
     keys.press(); await until('recording', () => state() === 'recording', 20_000); await sleep(recordMs); keys.tap();
     await until('hands read from the clip', () => running.ctx().read.length > 8, 20_000); most = Math.max(most, memory());
-    const words = await pillText(); check(`${id}, reading ahead: only the pill is there, with its usual words`, state() === 'translating' && running.window('review') === null && [P.translating, P.slow].some(w => words.includes(w)) && await js('pill', `readers`) === 1 && await js('pill', `document.querySelectorAll('video, img').length`) === 0);
+    const words = await pillText(); check(`${id}, reading ahead: only the pill is there, with its usual words`, state() === 'translating' && running.window('review') === null && [P.translating, P.slow].some(w => words.includes(w)) && await js('pill', `readers`) === 1 && await js('pill', `document.querySelectorAll('img').length === 0 && [...document.querySelectorAll('video')].every(v => v.hidden && !v.srcObject && !v.src)`) === true);
     if (how.startsWith('lock')) lock();
     trayClick(WORDS.tray.cancel); await until('cancelled', () => state() === 'notice'); if (how.endsWith('at once')) keys.press();
     const ctx = running.ctx(); check(`${id}, ${how}: main has no clip and no hands any more`, ctx.clip === null && ctx.read.length === 0 && !ctx.readAll && ctx.frames.length === 0);
@@ -72,7 +73,24 @@ async function cancelledReading(id: string, recordMs: number): Promise<void> {
   await sleep(6_000); const after = memory(); check(`${id}: memory is back, within 80 MB`, after - before < 80, { before, most, after }); typedExactly(`${id}: nothing typed by all that`);
 }
 
+/**
+ * The end of the longest recording, 25 seconds. When time ran out, part of the message may be missing: the review must open, whoever was first, the timer or the key.
+ * early: the key is pressed that long before the limit. held: the page is busy for that long around the limit, as with a slow look at the hands, and the key comes meanwhile.
+ */
+async function atLimit(name: string, o: { early?: number; held?: number }, want: 'review' | 'type'): Promise<void> {
+  await scenario('normal'); keys.press(); await until('recording', () => state() === 'recording'); const from = performance.now(), end = LIMITS.maxSec * 1000;
+  if (o.held !== undefined) { await sleep(end - 300 - (performance.now() - from)); void js('pill', `{ const t = performance.now() + ${o.held}; while (performance.now() < t); } void 0`); await sleep(100); keys.tap(); }
+  else if (o.early !== undefined) { await sleep(end - o.early - (performance.now() - from)); keys.tap(); }
+  await until('the answer', () => ['review', 'notice'].includes(state()), 40_000); await sleep(300);
+  const { clip, last } = running.ctx(), c = clip ?? last?.clip, got = state() === 'review' ? 'review' : 'type', have = typed();
+  check(`${name}: ${want}`, got === want && (got === 'type') === (have.length === 1) && (got === 'review') === (have.length === 0), { got, typed: have.length, clipSec: c?.durationSec, cutAtEnd: c?.cutAtEnd });
+  if (got === 'review') { await reviewOpen(); await reviewClick(R.discard); await reviewGone(); }
+}
+
 const PARTS: Record<string, () => Promise<void>> = {
+  async 'limit-own'() { await boot(); await atLimit('nobody presses, the app stops by itself', {}, 'review'); await atLimit('the key 1 s before the limit', { early: 1_000 }, 'type'); },
+  async 'limit-key'() { await boot(); for (const early of [300, 60]) await atLimit(`the key ${early} ms before the limit`, { early }, 'review'); },
+  async 'limit-held'() { await boot(); await atLimit('the page is busy at the limit, and the key comes first', { held: 600 }, 'review'); },
   async 'scenarios-typed'() {
     await boot();
     await typesIt('normal', normal); await typesIt('one_block', oneBlock);
@@ -304,9 +322,14 @@ const PARTS: Record<string, () => Promise<void>> = {
     await boot({ consent: false }); await until('welcome', () => running.window('welcome')?.isVisible()); check('first run: welcome opens by itself, in front', fronted.join() === 'welcome');
     keys.press(); await sleep(400); check('a start before consent does nothing', state() === 'idle' && await js('pill', `cams.length`) === 0);
     const agree = `[...document.querySelectorAll('button')].find(b => b.textContent === ${JSON.stringify(WORDS.welcome.agree)}).click(); void 0`;
-    await js('welcome', agree); await until('welcome to close', () => running.window('welcome') === null); const at = running.ctx().settings.consentAt;
+    const ready = `(() => { const r = document.querySelector('.ready'); return r.hidden ? '' : r.textContent; })()`; check('before I agree: it does not say ready', await js('welcome', ready) === '');
+    await js('welcome', agree); await until('ready', async () => await js('welcome', ready) !== ''); check('I agree: the window stays and says what comes next', running.window('welcome')?.isVisible() === true && await js('welcome', ready) === WORDS.welcome.readyHeading + WORDS.welcome.ready('win') && told.length === 0);
+    check('I agree: the focus is on the new words, not on a button', await js('welcome', `document.activeElement.textContent`) === WORDS.welcome.readyHeading); const at = running.ctx().settings.consentAt;
+    await js('welcome', `window.signstroke.call('settings:set', { trigger: 'space' }).then(() => { window.dispatchEvent(new Event('focus')); })`); await until('the other key', async () => await js('welcome', ready) === WORDS.welcome.readyHeading + WORDS.welcome.ready('space')); check('the ready words follow the shortcut', true);
+    running.window('welcome')?.close(); await until('welcome to close', () => running.window('welcome') === null); check('closed: Windows says once that it still runs', told.join() === `${WORDS.welcome.stillRunning}. ${WORDS.welcome.stillRunningHow('space')}`, told);
+    running.openWelcome(); await until('welcome again', () => running.window('welcome')?.isVisible()); check('opened again: still ready', await js('welcome', ready) !== ''); await js('welcome', `window.signstroke.call('settings:set', { trigger: 'win' })`); running.window('welcome')?.close(); await until('welcome to close again', () => running.window('welcome') === null); check('closed again: no second message', told.length === 1);
     check('I agree: the time is ours, and saved', at !== null && Math.abs(Date.now() - Date.parse(at)) < 5_000 && readFileSync(join(plan.userData, 'settings.json'), 'utf8').includes(at));
-    app.emit('second-instance', {}, [], ''); await until('welcome', () => running.window('welcome')?.isVisible()); check('a second start opens welcome', true);
+    app.emit('second-instance', {}, ['--at-login'], ''); await sleep(300); check('a second start at login stays quiet', running.window('welcome') === null); app.emit('second-instance', {}, [], ''); await until('welcome', () => running.window('welcome')?.isVisible()); check('a second start opens welcome', true);
     check('judge code: wrong, then right', await js('welcome', `window.signstroke.call('judge:code', { code: 'nope' })`) === false && await js('welcome', `window.signstroke.call('judge:code', { code: 'judge' })`) === true);
 
     await js('welcome', `window.got = []; window.signstroke.on('practice:insert', e => got.push(e.text)); void 0`); desk.welcomeFocus = true; await sign(); desk.welcomeFocus = false;
@@ -314,8 +337,14 @@ const PARTS: Record<string, () => Promise<void>> = {
     desk.welcomeFocus = true; await record(); desk.welcomeFocus = false; running.window('welcome')?.close(); keys.tap(); await pillSays('practice box closed meanwhile', N.moved, ['insert_here', 'copy', 'discard']); typedExactly('closed: nothing typed');
     await pillClick('discard'); await readyAgain('practice');
   },
+  /** After an update, or from the Start menu: consent is there already. Without a window it looked as if nothing had opened. */
+  async 'start-again'() {
+    await boot({ byPerson: true }); await until('welcome', () => running.window('welcome')?.isVisible()); const ready = `(() => { const r = document.querySelector('.ready'); return r.hidden ? '' : r.textContent; })()`;
+    await until('ready', async () => await js('welcome', ready) !== ''); check('started by a person: the window opens, in front, and says ready', fronted.join() === 'welcome' && await js('welcome', ready) === WORDS.welcome.readyHeading + WORDS.welcome.ready('win'));
+    running.window('welcome')?.close(); await until('welcome to close', () => running.window('welcome') === null); check('closed: nothing is said again', told.length === 0); await sign(); await pillSays('and the app works', SENT, ['check_last']); typed();
+  },
   async basics() {
-    await boot();
+    await boot(); check('started at login: no window', running.window('welcome') === null);
     // net.fetch, as service.ts uses it
     const init = (o: RequestInit): RequestInit => ({ redirect: 'error', cache: 'no-store', ...o }), outcome = (p: Promise<Response>): Promise<string> => p.then(r => String(r.status), () => 'refused');
     check('net.fetch: a redirect is refused', await outcome(net.fetch(`${plan.control}/net/redirect`, init({}))) === 'refused');

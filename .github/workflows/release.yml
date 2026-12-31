@@ -1,4 +1,4 @@
-# Builds the Windows installer and zip. A pushed v* tag also makes a DRAFT release; a person publishes it by hand.
+# Builds the Windows installer and zip. A pushed v* tag also makes a DRAFT release, unless there is one already; a person publishes it by hand.
 # Started by hand, it only keeps the files with the run. Uses no Sign-Speak key.
 name: Release
 
@@ -113,6 +113,7 @@ jobs:
         run: |
           cd upload
           sha256sum -c SHA256SUMS.txt
+          if gh release view "$TAG" > /dev/null 2>&1; then echo "$TAG has a release already, made by hand"; exit 0; fi
           gh release create "$TAG" --draft --verify-tag --title "Signstroke $TAG" \
             --notes "For 64-bit Windows. The app is unsigned: compare the file with SHA256SUMS.txt before you run it. Not for emergencies or for talking with police." \
             *.exe *.zip SHA256SUMS.txt

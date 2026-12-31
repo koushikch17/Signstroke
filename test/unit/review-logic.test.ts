@@ -182,14 +182,12 @@ test('once runs one time only', () => {
 });
 
 test('colours reach the contrast in the specification', () => {
-  const c = COLORS, table: [string, string, string, number, number][] = [
-    ['text', c.text, c.window, 14.6, 7], ['label', c.label, c.window, 7.3, 4.5], ['border', c.border, c.window, 4.0, 3],
-    ['type it', c.white, c.action, 7.8, 4.5], ['type it hover', c.white, c.actionHover, 10.3, 4.5], ['stage', c.white, c.stage, 15.6, 7],
-    ['mark', c.text, c.mark, 12.6, 7],
-    ['caption mark', c.captionMark, c.stage, 11.3, 7], ['current phrase', c.text, c.now, 13.1, 7],
+  const c = COLORS, table: [string, string, string, number][] = [ // words 7, lines and rings 3
+    ['words on the window', c.light, c.page, 7], ['words on the card', c.ink, c.card, 7], ['small words', c.small, c.card, 7], ['the English', c.ink, c.field, 7],
+    ['key', c.light, c.key, 7], ['key, hover', c.light, c.keyHover, 7], ['key, pressed', c.light, c.pressed, 7], ['key, off', c.offText, c.off, 7], ['Type it', c.actionText, c.action, 7],
+    ['stage', c.white, c.stage, 7], ['mark', c.ink, c.mark, 7], ['caption mark', c.captionMark, c.stage, 7], ['current phrase', c.ink, c.now, 7],
+    ['current phrase in the caption', c.white, c.captionNow, 7], ['mark on it', c.captionMark, c.captionNow, 7],
+    ['field line', c.fieldLine, c.card, 3], ['key line', c.keyLine, c.page, 3], ['pressed line', c.pressedLine, c.page, 3], ['focus ring', c.focus, c.page, 3], ['focus ring on the card', c.ink, c.card, 3], ['mark underline', c.markLine, c.mark, 3],
   ];
-  const off = table.filter(([, a, b, want, min]) => Math.abs(contrast(a, b) - want) > 0.1 || contrast(a, b) < min).map(([name, a, b, want]) => `${name}: ${contrast(a, b).toFixed(2)}, table says ${want}`);
-  assert.deepEqual(off, []);
-  assert.ok(contrast(c.white, c.captionNow) >= 7 && contrast(c.captionMark, c.captionNow) >= 7, 'words on the current phrase in the caption');
-  assert.ok(contrast(c.action, c.window) >= 3, 'focus ring'); assert.ok(contrast(c.markLine, c.mark) >= 3, 'underline');
+  assert.deepEqual(table.filter(([, a, b, min]) => contrast(a, b) < min).map(([name, a, b]) => `${name}: ${contrast(a, b).toFixed(2)}`), []);
 });

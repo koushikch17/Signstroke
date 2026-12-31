@@ -78,5 +78,5 @@ export interface ReviewProps {
   onType(text: string): Promise<InsertResult>; onCopy(text: string): void; onAgain(): void; onDiscard(): void;
 }
 export interface WelcomeProps {
-  samples: Sample[]; onAgree(): void; onNotNow(): void; onSample(id: SampleId): void; onJudgeCode(code: string): Promise<boolean>;
+  samples: Sample[]; onNotNow(): void; onSample(id: SampleId): void; onJudgeCode(code: string): Promise<boolean>;
 }

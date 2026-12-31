@@ -6,6 +6,8 @@ import { startSample } from './sample.ts';
 export interface CaptureOptions {
   source: Source;
   onLive(): void;
+  /** The camera's own stream, to show to the signer. It ends with the recording. Not for a sample. */
+  onStream?(stream: MediaStream): void;
   onFrame(frame: HandFrame, hint: FrameHint): void;
   /** Recording has already ended by itself. */
   onAutoStop(reason: StopReason): void;

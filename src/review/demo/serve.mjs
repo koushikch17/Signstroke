@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url)), repo = join(here, '..', '..', '..');
 const wasm = join(dirname(createRequire(import.meta.url).resolve('@mediapipe/tasks-vision')), 'wasm');
 const POLICY = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'"; // the same as the app's review page
-const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', wasm: 'application/wasm', mp4: 'video/mp4' };
+const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css', woff2: 'font/woff2', js: 'text/javascript', wasm: 'application/wasm', mp4: 'video/mp4' };
 const args = process.argv.slice(2), clip = args.find(a => a.startsWith('--clip='))?.slice('--clip='.length);
 if (clip !== undefined && !statSync(clip, { throwIfNoEntry: false })?.isFile()) { console.error('--clip is not a file'); process.exit(1); }
 const bundle = async (file, format) => {
@@ -27,7 +27,7 @@ async function find(path) {
   const worker = join(repo, 'src/hands/worker.ts');
   if (path === '/hands-worker.js' && existsSync(worker)) return bundle(worker, 'iife');
   const [, folder, name, more] = path.split('/');
-  const from = { mediapipe: wasm, assets: join(repo, 'assets') }[folder];
+  const from = { mediapipe: wasm, assets: join(repo, 'assets'), fonts: join(repo, 'src/ui/fonts') }[folder];
   if (from && name && !more && name === basename(name) && existsSync(join(from, name))) return readFile(join(from, name));
   return null;
 }

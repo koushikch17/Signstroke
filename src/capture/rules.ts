@@ -35,7 +35,11 @@ export function errorCode(error: unknown): CaptureError {
 
 export const cutReason = (bytes: number, seconds: number): 'size' | 'time' | null =>
   bytes >= LIMITS.recordStopBytes ? 'size' : seconds >= LIMITS.maxSec ? 'time' : null;
-export const cutBy = (reason: StopReason): boolean => reason === 'time' || reason === 'size';
+/** A key pressed this close to the limit: he was running out of time, and the page may have been too busy to stop first. */
+const LAST_SEC = 0.5;
+/** Did time or size end the message? Then part of it may be missing and the review must open. The key can win the race against our own timer, so the length and size count too, not only who was first. */
+export const cutBy = (reason: StopReason, seconds: number, bytes: number): boolean =>
+  reason === 'time' || reason === 'size' || bytes >= LIMITS.recordStopBytes || (reason === 'key' && seconds >= LIMITS.maxSec - LAST_SEC);
 export const tooShort = (seconds: number): boolean => seconds < LIMITS.minSec;
 
 /** Returns how many ms to wait. 0 means go now, and that counts as a start. */

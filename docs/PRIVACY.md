@@ -52,7 +52,7 @@ Choose **Withdraw consent** in the tray menu. The camera then stays off, and a r
 
 ## Samples
 
-A sample uses a computer-made signer, not a person. It does not use your camera.
+This copy has no samples. A sample would use a computer-made signer, not a person, and not your camera.
 
 ## Questions
 

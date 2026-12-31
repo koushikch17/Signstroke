@@ -4,8 +4,8 @@ import { WORDS } from '../../../contracts/words.ts';
 
 export interface Model {
   state: State; notice?: Notice | undefined; label?: string | undefined; trigger: Trigger; sample: boolean;
-  /** Set while we are about to stop by ourselves. */
-  secondsLeft: number | null; nearLimit: boolean; framing: boolean;
+  /** secondsLeft: the hands are down, we are about to stop. timeLeft: the longest recording is nearly over. */
+  secondsLeft: number | null; timeLeft: number | null; framing: boolean;
 }
 export interface View { text: string; detail: string; label: string; actions: NoticeAction[]; sign: 'none' | 'busy' | 'recording' | 'playing' }
 
@@ -17,11 +17,10 @@ export function view(m: Model): View {
   if (m.state === 'recording') {
     out.sign = m.sample ? 'playing' : 'recording';
     const line = m.notice?.text; // main knows which key works now
-    out.text = m.sample ? line ?? WORDS.pill.skip(m.trigger)
-      : m.secondsLeft !== null ? WORDS.pill.stoppingIn(m.secondsLeft)
-      : m.nearLimit ? WORDS.pill.nearLimit
-      : m.framing ? WORDS.pill.framing
-      : line ?? WORDS.pill.recording(m.trigger);
+    out.text = line ?? (m.sample ? WORDS.pill.skip(m.trigger) : WORDS.pill.recording(m.trigger)); // how to stop stays, the whole time
+    if (!m.sample) out.detail = m.secondsLeft !== null ? WORDS.pill.stoppingIn(m.secondsLeft)
+      : m.timeLeft !== null ? WORDS.pill.nearLimit(m.timeLeft)
+      : m.framing ? WORDS.pill.framing : '';
   }
   if (m.state === 'translating' || m.state === 'typing') { out.text = WORDS.pill.translating; out.sign = 'busy'; }
   if (m.notice && (m.state === 'notice' || m.state === 'translating')) {

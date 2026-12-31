@@ -14,9 +14,9 @@ import { fromIris } from '../../../../contracts/iris.ts';
 import { CLIPS, film } from '../../../e2e/clips.mjs';
 
 const AT_ONCE = 2, PART_MS = 90_000, QUIT_MS = 1_500; // the app gives itself 1 s, the rest is Windows ending the process
-const WAITS = ['backstop', 'slow', 'hung-stop']; // real waiting time, hardly any work
+const WAITS = ['limit-own', 'limit-key', 'limit-held', 'backstop', 'slow', 'hung-stop']; // real waiting time, hardly any work
 const EXPECTED = { broken: /^review did not open: \w+\s*$/ }; // lines that the app has to write in this part
-const PARTS = [...WAITS, 'hung', 'kill', 'broken', 'reloads', 'review', 'scenarios-typed', 'scenarios-review', 'practice', 'withdrawn', 'offline', 'stops', 'shipped-samples', 'samples', 'basics', 'first-run', 'smoke', 'real-tracker', 'quit-recording', 'quit-translating']; // longest first
+const PARTS = [...WAITS, 'hung', 'kill', 'broken', 'reloads', 'review', 'scenarios-typed', 'scenarios-review', 'practice', 'withdrawn', 'offline', 'stops', 'shipped-samples', 'samples', 'basics', 'first-run', 'start-again', 'smoke', 'real-tracker', 'quit-recording', 'quit-translating']; // longest first
 const WORK_MS = { offline: 2_500, 'quit-translating': 20_000 }; // how long the server says "working". The others: 300 ms. Slow is always its real 12 s
 const began = Date.now(), here = import.meta.dirname, args = process.argv.slice(2).filter(a => !a.startsWith('--')), shots = process.argv.find(a => a.startsWith('--shots='))?.slice(8);
 const wanted = !args.length || args.includes('all') ? PARTS : args;
@@ -54,7 +54,7 @@ const temp = await mkdtemp(join(tmpdir(), 'signstroke-shell-')), base = join(tem
 for (const d of ['ui', 'preload', 'main']) await cp(join('dist', d), join(base, d), { recursive: true });
 await build({ bundle: true, logLevel: 'warning', platform: 'node', format: 'cjs', target: 'node24', external: ['electron'], entryPoints: [join(here, 'main.ts')], outfile: join(base, 'harness/main.cjs') });
 const hands = join(here, '../capture-harness/fake-hands.ts');
-await build({ bundle: true, logLevel: 'warning', platform: 'browser', format: 'esm', target: 'chrome156', entryPoints: ['src/ui/pill/index.ts'], outdir: join(temp, 'pill'), plugins: [{
+await build({ bundle: true, logLevel: 'warning', platform: 'browser', external: ['/fonts/*'], format: 'esm', target: 'chrome156', entryPoints: ['src/ui/pill/index.ts'], outdir: join(temp, 'pill'), plugins: [{
   name: 'fake-hands', setup(b) { b.onResolve({ filter: /\/hands\/index\.ts$/ }, () => ({ path: hands })); },
 }] });
 if (shots) await mkdir(shots, { recursive: true });
@@ -107,7 +107,7 @@ async function app(part, name, dir, report, clip) {
 async function smoke(report, dir) {
   const LINES = ['pill ready', 'review ready', 'welcome ready', 'app ready'], good = e => e.code === 0 && LINES.every(l => e.output.split(/\r?\n/).includes(l));
   const direct = await start(electron, [join(dir, 'dist/main/index.cjs'), '--smoke', `--user-data-dir=${join(dir, 'smoke-profile')}`]); report('--smoke: four lines, exit 0', good(direct), good(direct) ? '' : direct);
-  const viaStart = await start(process.execPath, ['tools/start.mjs', '--smoke'], { env: { ...env, ELECTRON_RUN_AS_NODE: '1' } }); report('tools/start.mjs --smoke with ELECTRON_RUN_AS_NODE=1: the same', good(viaStart), good(viaStart) ? '' : viaStart);
+  const viaStart = await start(process.execPath, ['tools/start.mjs', '--smoke', `--user-data-dir=${join(dir, 'smoke-start-profile')}`], { env: { ...env, ELECTRON_RUN_AS_NODE: '1' } }); report('tools/start.mjs --smoke with ELECTRON_RUN_AS_NODE=1: the same', good(viaStart), good(viaStart) ? '' : viaStart);
 }
 async function clips(report, dir) {
   const real = Boolean(flag('api')), times = Number(flag('times') ?? 1);

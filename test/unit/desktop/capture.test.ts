@@ -46,7 +46,14 @@ test('size and time stop', () => {
   assert.equal(cutReason(LIMITS.recordStopBytes - 1, LIMITS.maxSec - 0.1), null);
   assert.equal(cutReason(LIMITS.recordStopBytes, 3), 'size');
   assert.equal(cutReason(10, LIMITS.maxSec), 'time');
-  assert.deepEqual((['key', 'hands_low', 'time', 'size'] as const).map(cutBy), [false, false, true, true]);
+  assert.deepEqual((['key', 'hands_low', 'time', 'size'] as const).map(r => cutBy(r, 5, 10)), [false, false, true, true]);
+});
+test('a key press at the limit counts as time ran out: the review must open', () => {
+  for (const [seconds, cut] of [[LIMITS.maxSec - 2, false], [LIMITS.maxSec - 0.6, false], [LIMITS.maxSec - 0.4, true], [LIMITS.maxSec, true], [LIMITS.maxSec + 0.3, true]] as const) assert.equal(cutBy('key', seconds, 10), cut, String(seconds));
+  assert.equal(cutBy('key', 5, LIMITS.recordStopBytes), true, 'the size limit, with the key first');
+  assert.equal(cutBy('hands_low', LIMITS.maxSec - 0.1, 10), false, 'hands down: he had finished');
+});
+test('too short', () => {
   assert.equal(tooShort(LIMITS.minSec - 0.01), true);
   assert.equal(tooShort(LIMITS.minSec), false);
 });
@@ -93,14 +100,17 @@ test('runs: old ids are ignored, a new start replaces the old one', () => {
   assert.equal(r.start(2, 'again'), false);
 });
 test('view: words for each state', () => {
-  const base: Model = { state: 'idle', trigger: 'win', sample: false, secondsLeft: null, nearLimit: false, framing: false };
+  const base: Model = { state: 'idle', trigger: 'win', sample: false, secondsLeft: null, timeLeft: null, framing: false };
   const text = (m: Partial<Model>): string => view({ ...base, ...m }).text;
   assert.equal(text({ state: 'preparing' }), WORDS.pill.preparing);
   assert.equal(text({ state: 'recording' }), WORDS.pill.recording('win'));
   assert.equal(text({ state: 'recording', trigger: 'space' }), WORDS.pill.recording('space'));
-  assert.equal(text({ state: 'recording', framing: true }), WORDS.pill.framing);
-  assert.equal(text({ state: 'recording', framing: true, nearLimit: true }), WORDS.pill.nearLimit);
-  assert.equal(text({ state: 'recording', nearLimit: true, secondsLeft: 2 }), WORDS.pill.stoppingIn(2));
+  const both = (m: Partial<Model>): string[] => { const v = view({ ...base, state: 'recording', ...m }); return [v.text, v.detail]; }, how = WORDS.pill.recording('win');
+  assert.deepEqual(both({}), [how, '']);
+  assert.deepEqual(both({ framing: true }), [how, WORDS.pill.framing]);
+  assert.deepEqual(both({ framing: true, timeLeft: 3 }), [how, '3 seconds left']); assert.deepEqual(both({ timeLeft: 1 }), [how, '1 second left']);
+  assert.deepEqual(both({ timeLeft: 4, secondsLeft: 2 }), [how, WORDS.pill.stoppingIn(2)]);
+  assert.deepEqual(both({ sample: true, framing: true }), [WORDS.pill.skip('win'), '']);
   assert.equal(text({ state: 'recording', sample: true, framing: true }), WORDS.pill.skip('win'));
   assert.equal(view({ ...base, state: 'recording', sample: true }).label, WORDS.labels.sample);
   assert.equal(text({ state: 'translating' }), WORDS.pill.translating);
@@ -111,14 +121,14 @@ test('view: words for each state', () => {
   assert.equal(view({ ...base, state: 'notice', notice: { text: 'x', detail: 'y', actions: ['copy'] } }).detail, 'y');
 });
 test('view: buttons that main offers show in every state, and our own live words stay', () => {
-  const base: Model = { state: 'idle', trigger: 'win', sample: false, secondsLeft: null, nearLimit: false, framing: false };
+  const base: Model = { state: 'idle', trigger: 'win', sample: false, secondsLeft: null, timeLeft: null, framing: false };
   const notice: Notice = { text: 'from main', actions: ['cancel'] };
   for (const state of ['preparing', 'recording', 'translating', 'typing', 'notice'] as const) assert.deepEqual(view({ ...base, state, notice }).actions, ['cancel'], state);
   assert.equal(view({ ...base, state: 'preparing', notice }).text, WORDS.pill.preparing);
-  assert.equal(view({ ...base, state: 'recording', notice, secondsLeft: 1 }).text, WORDS.pill.stoppingIn(1));
+  const hinted = view({ ...base, state: 'recording', notice, secondsLeft: 1 }); assert.deepEqual([hinted.text, hinted.detail], ['from main', WORDS.pill.stoppingIn(1)]);
   assert.equal(view({ ...base, state: 'translating', notice }).text, 'from main');
   for (const sample of [false, true]) assert.equal(view({ ...base, state: 'recording', sample, notice }).text, 'from main'); // main knows the key that works now
-  assert.equal(view({ ...base, state: 'recording', notice, nearLimit: true }).text, WORDS.pill.nearLimit); assert.equal(view({ ...base, state: 'recording', notice, framing: true }).text, WORDS.pill.framing);
+  assert.equal(view({ ...base, state: 'recording', notice, timeLeft: 5 }).text, 'from main'); assert.equal(view({ ...base, state: 'recording', notice, framing: true }).text, 'from main'); // hints never hide how to stop
   assert.deepEqual(view({ ...base, state: 'preparing' }).actions, []);
 });
 test('spare: made ahead once, used once, and never made during a recording', async () => {

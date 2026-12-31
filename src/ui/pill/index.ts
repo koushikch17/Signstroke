@@ -21,14 +21,15 @@ const quiet = (p: Promise<unknown>): void => { p.catch(() => { /* main is closin
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string): HTMLElementTagNameMap[K] => {
   const el = document.createElement(tag); el.className = className; return el;
 };
-const pill = make('section', 'pill'), sign = make('span', 'sign'), hands = make('canvas', 'hands');
+const pill = make('section', 'pill'), sign = make('span', 'sign'), hands = make('canvas', 'hands'), mirror = make('video', 'hands mirror');
 const side = make('div', 'side'), text = make('p', 'text'), label = make('p', 'label'), detail = make('p', 'detail'), buttons = make('div', 'buttons');
 hands.width = 288; hands.height = 216;
-sign.ariaHidden = 'true'; hands.ariaHidden = 'true';
+sign.ariaHidden = 'true'; hands.ariaHidden = 'true'; mirror.ariaHidden = 'true';
+mirror.muted = true; mirror.playsInline = true; mirror.autoplay = true; mirror.disablePictureInPicture = true;
 text.setAttribute('role', 'status'); text.ariaLive = 'polite';
-side.append(text, label, detail, buttons); pill.append(sign, hands, side); root().append(pill);
+side.append(text, label, detail, buttons); pill.append(sign, hands, mirror, side); root().append(pill);
 
-const model: Model = { state: 'idle', trigger: LIMITS.defaultTrigger, sample: false, secondsLeft: null, nearLimit: false, framing: false };
+const model: Model = { state: 'idle', trigger: LIMITS.defaultTrigger, sample: false, secondsLeft: null, timeLeft: null, framing: false };
 let shown = '';
 function render(): void {
   const v = view(model), key = JSON.stringify(v);
@@ -37,6 +38,7 @@ function render(): void {
   pill.dataset.sign = v.sign; pill.hidden = !v.text;
   if (text.textContent !== v.text) text.textContent = v.text;
   label.textContent = v.label; label.hidden = !v.label;
+  detail.ariaLive = model.state === 'recording' ? 'polite' : 'off'; // a hint is read out, the English of a notice is not
   detail.textContent = v.detail; detail.hidden = !v.detail;
   buttons.hidden = !v.actions.length;
   buttons.replaceChildren(...v.actions.map(action => {
@@ -46,8 +48,15 @@ function render(): void {
     return b;
   }));
 }
-function clearHints(): void { Object.assign(model, { secondsLeft: null, nearLimit: false, framing: false }); }
-function clearHands(): void { hands.hidden = true; drawHands(hands, null, false); }
+let counting: ReturnType<typeof setInterval> | undefined;
+function clearHints(): void { clearInterval(counting); Object.assign(model, { secondsLeft: null, timeLeft: null, framing: false }); }
+function clearHands(): void { hands.hidden = true; drawHands(hands, null, false); mirror.hidden = true; mirror.srcObject = null; }
+/** The last seconds before the longest recording ends. */
+function countDown(): void {
+  const end = performance.now() + (LIMITS.maxSec - LIMITS.warnSec) * 1000;
+  const tick = (): void => { model.timeLeft = Math.max(1, Math.ceil((end - performance.now()) / 1000)); render(); };
+  clearInterval(counting); tick(); counting = setInterval(tick, 200);
+}
 
 /** A new hand tracker for the next recording. Not at once: loading holds the page, and he may start again right away with the one we have. */
 const REST_MS = 2000;
@@ -91,9 +100,11 @@ async function start({ id, source }: Events['capture:start']): Promise<void> {
     const capture = await startCapture({
       source, signal: run.abort.signal,
       onLive: () => { if (mine()) quiet(signstroke.call('capture:live', { id })); },
+      // Straight from the camera: the browser shows it by itself, also while the page is busy looking for hands.
+      onStream: stream => { if (mine()) { mirror.srcObject = stream; mirror.hidden = false; } },
       onFrame: (frame, hint) => {
         if (!mine()) return;
-        hands.hidden = false; drawHands(hands, frame, source.kind === 'camera');
+        if (source.kind === 'sample') { hands.hidden = false; drawHands(hands, frame, false); }
         Object.assign(model, hint); render();
       },
       onAutoStop: reason => {
@@ -102,7 +113,7 @@ async function start({ id, source }: Events['capture:start']): Promise<void> {
         void deliver(id, reason);
       },
       onFail: code => failed(id, new Error(code)),
-      onNearLimit: () => { if (mine()) { model.nearLimit = true; render(); } },
+      onNearLimit: () => { if (mine()) countDown(); },
     });
     if (mine()) run.capture = capture; else capture.cancel();
   } catch (e) { failed(id, e); }

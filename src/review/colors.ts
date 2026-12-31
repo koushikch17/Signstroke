@@ -1,9 +1,12 @@
 /** Every colour in the review. The contrast test reads this. */
 export const COLORS = {
-  window: '#F4F6F6', text: '#17242A', label: '#43545B', border: '#6B7C83', white: '#FFFFFF',
-  action: '#0B5B66', actionHover: '#084751',
-  stage: '#15262C',
-  mark: '#FFE39A', markLine: '#8A4B00', captionMark: '#FFD866', now: '#DCECEF', captionNow: '#2B4851',
+  page: '#050508', light: '#F3F1EC', // the window, and words on it
+  card: '#F3F1EC', ink: '#0B0B10', small: '#4A473F', field: '#FFFFFF', fieldLine: '#7D776B', side: '#A50F22', // the white key with the English
+  key: '#262836', keyHover: '#32354A', keyLine: '#7A7E96', keySide: '#15161F', off: '#14151F', offText: '#B9BAC6',
+  action: '#F3F1EC', actionText: '#0A0A10', actionSide: '#3350FF',
+  pressed: '#5A1622', pressedLine: '#FF8C98', focus: '#FFD166',
+  stage: '#101119', white: '#FFFFFF', // one plain colour: the hands stand on it and it covers the face
+  mark: '#FFE08A', markLine: '#A50F22', captionMark: '#FFD866', now: '#FFD3D7', captionNow: '#5A1622',
 } as const;
 
 function luminance(hex: string): number {

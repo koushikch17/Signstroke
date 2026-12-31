@@ -51,8 +51,8 @@ test('the words name the keys of the system: Windows, or fn on a Mac', async () 
   };
   const all = (v: unknown): string => typeof v === 'string' ? v : typeof v === 'function' ? String((v as (x: string) => string)('win')) : Object.values(v as object).map(all).join('\n');
   const windows = await load('no'), mac = await load('yes');
-  assert.equal(windows.WORDS.pill.recording('win'), 'Sign now. Tap Windows to stop.'); assert.equal(mac.WORDS.pill.recording('win'), 'Sign now. Tap fn to stop.');
-  assert.equal(mac.WORDS.tray.shortcutWin, 'Double-press fn'); assert.equal(mac.WORDS.pill.recordingNoKey, 'Sign now. Press Control+Option+S to stop.');
+  assert.equal(windows.WORDS.pill.recording('win'), "Sign now. Press Windows once when you're done."); assert.equal(mac.WORDS.pill.recording('win'), "Sign now. Press fn once when you're done.");
+  assert.equal(mac.WORDS.tray.shortcutWin, 'Double-press fn'); assert.equal(mac.WORDS.pill.recordingNoKey, "Sign now. Press Control+Option+S when you're done.");
   const { labels: _l, notice: { elevated: _e, ...notice }, ...rest } = mac.WORDS; // the preview's line, and a notice that a Mac never shows
   assert.doesNotMatch(all({ ...rest, notice }), /Windows|\bPC\b|Ctrl/); assert.match(all(windows.WORDS), /Windows/);
 });

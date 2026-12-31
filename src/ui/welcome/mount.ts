@@ -1,5 +1,5 @@
 import type { Settings, Trigger, WelcomeProps } from '../../../contracts/types.ts';
-import { IS_MAC, WORDS } from '../../../contracts/words.ts';
+import { WORDS } from '../../../contracts/words.ts';
 import { checkCode, consentGiven, putIn, sentences, type JudgeState } from './logic.ts';
 
 /** What WelcomeProps does not have yet. Without it there are no settings and nothing fills the practice box. */
@@ -36,10 +36,12 @@ export function mountWelcome(root: HTMLElement, props: WelcomeProps, extras?: We
 
   // ----- Consent -----
   const consent = make('section', 'card consent'), words = make('p', 'words'), choices = make('div', 'choices');
+  // After "I agree" the window stays and says what comes next. A window that only closes looks like a crash.
+  const ready = make('div', 'ready'), readyHeading = make('h2', '', W.readyHeading), readyWords = make('p'); readyHeading.tabIndex = -1; ready.append(readyHeading, readyWords);
   words.id = 'consent-words';
   words.append(...sentences(W.consent).map(s => make('span', '', s)));
-  consent.append(words, choices);
-  const agree = button('main', W.agree, () => { props.onAgree(); }), notNow = button('', W.notNow, () => { props.onNotNow(); });
+  consent.append(ready, words, choices);
+  const agree = button('main', W.agree, () => { void save({ consentAt: new Date().toISOString() }).then(() => { if (!gone && consentGiven(settings)) { readyHeading.focus({ preventScroll: true }); consent.scrollIntoView({ block: 'nearest' }); } }); }) /* main writes its own time */, notNow = button('', W.notNow, () => { props.onNotNow(); });
   agree.setAttribute('aria-describedby', words.id);
   const withdraw = button('', WORDS.tray.withdraw, () => { void save({ consentAt: null }).then(() => { if (!gone) heading.focus(); }); }); // its button is gone now
   const close = button('main', WORDS.review.close, () => { props.onNotNow(); });
@@ -110,7 +112,7 @@ export function mountWelcome(root: HTMLElement, props: WelcomeProps, extras?: We
   function render(): void {
     const given = consentGiven(settings), now = given ? [close, withdraw] : [agree, notNow];
     if (choices.firstChild !== now[0]) choices.replaceChildren(...now); // only when it changed: replacing drops the focus
-    options.hidden = !settings;
+    options.hidden = !settings; ready.hidden = !given; readyWords.textContent = W.ready(settings?.trigger ?? 'win');
     for (const [t, i] of radios) i.checked = settings?.trigger === t;
     login.checked = settings?.startAtLogin ?? false; hint.textContent = W.practiceHint(settings?.trigger ?? 'win');
   }
@@ -123,10 +125,7 @@ export function mountWelcome(root: HTMLElement, props: WelcomeProps, extras?: We
   const save = (patch: Partial<Settings>): Promise<void> => take(extras?.onSettings(patch));
   const again = (): void => { void take(extras?.readSettings()); }; // the tray can change them too
 
-  const standIn = make('p', 'card words', W.standIn); standIn.id = 'stand-in'; standIn.hidden = true; // only main knows where the video goes, so only main shows this
-  page.append(heading);
-  if (IS_MAC) page.append(standIn);
-  page.append(consent, samples, practice, judge, options);
+  page.append(heading, consent, samples, practice, judge, options);
   render(); root.replaceChildren(page); heading.focus({ preventScroll: true });
   const stop = extras?.onPractice(fill);
   if (extras) window.addEventListener('focus', again);

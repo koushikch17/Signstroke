@@ -200,6 +200,11 @@ test('Mac: terminals and system apps always open the review, password apps with 
   for (const app of ['TextEdit', 'Safari', 'Google Chrome', 'Google_Chrome', 'Notes', 'Messages', 'Terminally ill notes', 'warped']) assert.equal(run('list my files', { app }).action, 'type', app);
 });
 
+test('Windows: terminals and password apps that are also in the Mac list open the review', () => {
+  for (const app of ['Warp', 'Termius', 'SecureCRT']) assert.deepEqual(run('list my files', { app }).reasons, ['risky_app'], app);
+  for (const app of ['LastPass', 'Dashlane', 'Enpass', 'NordPass', 'ProtonPass']) assert.deepEqual(run('list my files', { app }).reasons, ['password_app'], app);
+});
+
 test('password managers open the review with the private line, in the same place as terminal', () => {
   for (const app of ['1Password', '1Password.exe', 'Bitwarden', 'KeePass', 'KeePassXC.exe']) {
     const d = run('list my files', { app });

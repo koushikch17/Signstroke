@@ -13,11 +13,13 @@ export const WORDS = {
 
   welcome: {
     heading: 'Welcome to Signstroke',
-    /** Only in the Mac test version, and only without a server address: then the stand-in on the same Mac answers. */
-    standIn: 'Mac test version. A stand-in on this Mac answers instead of Sign-Speak: your video stays on this Mac, and the English is always the same test sentence.',
     consent: `Signstroke turns ASL into English and types it where your cursor is. Your full video, including your face, goes through our server to Sign-Speak. Sign-Speak may keep it for 30 days or longer and use it to train AI. The review shows your real hands, cut from your video on this ${COMPUTER}. A little of your face may show when a hand crosses it. Not for emergencies or for talking with police. Adults only.`,
     agree: 'I agree',
     notNow: 'Not now',
+    readyHeading: 'Signstroke is ready',
+    ready: (t: Trigger): string => `Click where you want to type, then double-press ${keyName(t)}. You can close this window. Signstroke keeps running near the clock.`,
+    stillRunning: 'Signstroke is still running',
+    stillRunningHow: (t: Trigger): string => `Click where you want to type, then double-press ${keyName(t)}. To quit, use its icon near the clock.`,
     samplesHeading: 'Try a sample',
     samplesNote: 'No camera needed. A sample uses a computer-made signer, not a person.',
     samples: { ordinary: 'Ordinary message', serious: 'Serious message', cut_off: 'Message cut off' } satisfies Record<SampleId, string>,
@@ -34,15 +36,15 @@ export const WORDS = {
 
   pill: {
     preparing: 'Get ready',
-    recording: (t: Trigger): string => `Sign now. Tap ${keyName(t)} to stop.`,
+    recording: (t: Trigger): string => `Sign now. Press ${keyName(t)} once when you're done.`,
     framing: 'Move back. Keep your face and hands in view.',
     stoppingIn: (n: number): string => `Stopping in ${n}… Keep signing to continue.`,
-    nearLimit: '5 seconds left',
+    nearLimit: (n: number): string => n === 1 ? '1 second left' : `${n} seconds left`,
     translating: 'Translating…',
     slow: 'Still translating. Stay in this window.',
     skip: (t: Trigger): string => `Tap ${keyName(t)} to skip ahead.`,
     /** No tap works now: the helper is not running, or Windows gave it no keys. */
-    recordingNoKey: `Sign now. Press ${SECOND_KEYS} to stop.`,
+    recordingNoKey: `Sign now. Press ${SECOND_KEYS} when you're done.`,
     skipNoKey: `Press ${SECOND_KEYS} to skip ahead.`,
   },
 
@@ -165,4 +167,3 @@ export const WORDS = {
     quit: 'Quit',
   },
 } as const;
-export const IS_MAC = MAC;

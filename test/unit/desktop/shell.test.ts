@@ -101,7 +101,7 @@ test('window handle and pill place', () => {
   assert.equal(handleText(b), '4295099140');
   assert.equal(handleText(Buffer.from([4, 3, 2, 0])), '131844');
   assert.equal(handleText(Buffer.alloc(2)), null); assert.equal(handleText(Buffer.alloc(8)), null);
-  assert.deepEqual(topCentre({ x: -1920, y: 40, width: 1920, height: 1000 }, LIMITS.pillSize), { x: -1150, y: 40, width: 380, height: 120 });
+  assert.deepEqual(topCentre({ x: -1920, y: 40, width: 1920, height: 1000 }, LIMITS.pillSize), { x: -1220, y: 40, width: 520, height: 150 });
 });
 
 // ---------- files ----------

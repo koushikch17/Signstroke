@@ -1,7 +1,7 @@
 {
   "name": "signstroke",
   "productName": "Signstroke",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "main": "dist/main/index.cjs",
@@ -47,7 +47,7 @@
     "mac": {
       "target": "dir", "icon": "tools/icon.png", "identity": null, "category": "public.app-category.utilities",
       "extraResources": [{ "from": "native/bin/keys", "to": "keys" }],
-      "extendInfo": { "NSCameraUsageDescription": "Signstroke records your signing while the small bar says so." }
+      "extendInfo": { "NSCameraUsageDescription": "Signstroke records you while the small bar says so, and sends the video to Sign-Speak to turn your signing into English." }
     },
     "nsis": { "oneClick": true, "perMachine": false },
     "linux": { "target": "dir" }

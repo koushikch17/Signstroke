@@ -221,9 +221,9 @@ export function captureSignals(text: string, c: Clip = {}): string[] {
 const RISKY_APP = /^(?:windows[ _]?terminal(?:[ _]preview)?|cmd|command[ _]prompt|(?:windows[ _]?)?powershell(?:[ _].*)?|pwsh|wt|conhost|bash|regedit|wsl(?:host)?|ubuntu(?:[ _]?\d[\w. ]*)?|debian|mintty|git[-_ ]bash|alacritty|wezterm(?:-gui)?|putty|kitty|hyper|tabby|cmder|conemu(?:64)?)(?:\.exe)?$/i;
 const PASSWORD_APP = /^(?:1password|bitwarden|keepass\w*)(?:\.exe)?$/i;
 
-// The same for a Mac. native/keys.swift sends the name of the app's folder, also with "_" for spaces. System Settings can change the computer, so it is here too.
+// The same for a Mac. Some of these apps exist on Windows too, so both lists are used everywhere. native/keys.swift sends the name of the app's folder, also with "_" for spaces. System Settings can change the computer, so it is here too.
 const RISKY_MAC = /^(?:terminal|iterm2?|warp(?:[ _]?preview)?|ghostty|rio|cool-retro-term|xterm|xquartz|termius|securecrt|royal[ _]tsx|script[ _]editor|automator|shortcuts|system[ _](?:settings|preferences))(?:\.app)?$/i;
-const PASSWORD_MAC = /^(?:keychain[ _]access|passwords|(?:1password|bitwarden|keepass\w*)(?:[ _]\d+)?|lastpass|dashlane|enpass|nordpass|strongbox|proton[ _]pass)(?:\.app)?$/i;
+const PASSWORD_MAC = /^(?:keychain[ _]access|passwords|(?:1password|bitwarden|keepass\w*)(?:[ _]\d+)?|lastpass|dashlane|enpass|nordpass|strongbox|proton[ _]?pass)(?:\.app)?$/i;
 
 export function judge(i: Input): Verdict {
   const { text } = i;
