@@ -104,10 +104,10 @@ static class K {
     for(int i=0;i<c.Length;){
       for(int j=0;Mods();j++){ if(j>50) return i==0?"modifier":"partial:"+i; Thread.Sleep(20); }
       if(GetForegroundWindow()!=w||Focus()!=f) return i==0?"moved":"partial:"+i;
-      int m=Math.Min(16,c.Length-i); if(i+m<c.Length&&char.IsHighSurrogate(c[i+m-1])) m--; // never split an emoji
+      int m=i+1<c.Length&&char.IsHighSurrogate(c[i])?2:1;                              // one character at a time, an emoji as one pair
       var a=new IN[m*2];
       for(int j=0;j<m;j++) for(int u=0;u<2;u++){ a[j*2+u].type=1; a[j*2+u].ki.sc=c[i+j]; a[j*2+u].ki.flags=4u|(u==1?2u:0u); a[j*2+u].ki.extra=MINE; }
-      if(!Send(a)) return i==0?"blocked":"partial:"+i; i+=m; Thread.Sleep(8);
+      if(!Send(a)) return i==0?"blocked":"partial:"+i; i+=m; Thread.Sleep(15);
     } return "ok";
   }
   static bool Raise(IntPtr w){                                                       // a dummy key first: Windows lets the last sender of input change the foreground

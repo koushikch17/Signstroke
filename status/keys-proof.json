@@ -1,0 +1,39 @@
+{
+  "1": {
+    "name": "Double Windows",
+    "pass": true
+  },
+  "2": {
+    "name": "One tap",
+    "pass": true
+  },
+  "3": {
+    "name": "Windows + D",
+    "pass": true
+  },
+  "4": {
+    "name": "After the lock screen",
+    "pass": true
+  },
+  "5": {
+    "name": "Windows, then typing",
+    "pass": true
+  },
+  "6": {
+    "name": "Stop",
+    "pass": true
+  },
+  "7": {
+    "name": "Typing in Notepad",
+    "pass": false,
+    "note": "text differs at character 5: got 659 characters, expected 660"
+  },
+  "8": {
+    "name": "Typing in Chrome",
+    "pass": true
+  },
+  "9": {
+    "name": "Double Space",
+    "pass": true
+  }
+}
