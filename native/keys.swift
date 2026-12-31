@@ -287,7 +287,7 @@ func onKey(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent, info: Unsa
   if Keys.checking { checkKey(type, code, flags, at); return pass }
   if code == globeKey { return pass }                        // some Macs send this one as well as fn
   if type == .flagsChanged {
-    if code == fnKey { let down = flags.contains(.maskSecondaryFn); work.async { Keys.fn(down: down, alone: alone, at: at) } } // by its code: arrow and F keys set the same flag
+    if code == fnKey { let down = fnDown(flags); work.async { Keys.fn(down: down, alone: alone, at: at) } } // by its code: arrow and F keys set the same flag
     else if !alone { work.async { Keys.clean = false; Keys.tapAt = 0 } }
   } else if type == .keyDown && event.getIntegerValueField(.keyboardEventAutorepeat) == 0 {
     work.async { Keys.key(code, alone: alone, at: at) }
@@ -305,15 +305,25 @@ func openTap() -> Bool {
 func askForPermissions() {
   _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
   if !CGPreflightListenEventAccess() { _ = CGRequestListenEventAccess() }
+  if since273 && !AXIsProcessTrusted() { _ = CGRequestPostEventAccess() } // 27.3 shows no question, but then lists the app where a person can add it
 }
-func mayListen() -> Bool { return CGPreflightListenEventAccess() || AXIsProcessTrusted() }
+/// From macOS 27.3 a person can allow an app for chosen apps only. Then AXIsProcessTrusted says yes, but no keys arrive.
+/// Written as text, because older systems do not have these names. "*" is what other tools use; Apple's pages do not explain it.
+let since273 = ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0))
+func fullAccess() -> Bool {
+  if !AXIsProcessTrusted() { return false }
+  return !since273 || AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionTargetBundleIdentifier": "*"] as CFDictionary)
+}
+func mayListen() -> Bool { return CGPreflightListenEventAccess() || fullAccess() }
+/// Is fn down? One Mac with macOS 27 sent the key without its flag, so the key itself is asked too.
+func fnDown(_ flags: CGEventFlags) -> Bool { return flags.contains(.maskSecondaryFn) || CGEventSource.keyState(.hidSystemState, key: 63) }
 
 // ---------- keys check ----------
 
 var fnSeen = 0, globeSeen = 0, othersSeen = 0, fnUpAt = 0, doubleSeen = false
 func checkKey(_ type: CGEventType, _ code: Int64, _ flags: CGEventFlags, _ at: Int) {
   if type == .flagsChanged && code == fnKey {
-    let down = flags.contains(.maskSecondaryFn)
+    let down = fnDown(flags)
     if down { fnSeen += 1 } else { if fnUpAt != 0 && at - fnUpAt <= 650 { doubleSeen = true }; fnUpAt = at }
     print(down ? "  fn down" : "  fn up")
   } else if code == globeKey { globeSeen += 1; print("  globe key") }
@@ -326,6 +336,7 @@ func check() {
   print("macOS \(v.majorVersion).\(v.minorVersion).\(v.patchVersion)")
   askForPermissions()
   print("Accessibility allowed: \(yes(AXIsProcessTrusted()))")
+  print("Allowed for all apps, not only for chosen ones: \(yes(fullAccess()))")
   print("Input Monitoring allowed: \(yes(CGPreflightListenEventAccess()))")
   print("Sending keys allowed: \(yes(CGPreflightPostEventAccess()))")
   print("Secure input is on: \(IsSecureEventInputEnabled() ? "YES, close password windows first" : "no")")

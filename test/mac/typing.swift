@@ -6,14 +6,11 @@ import ApplicationServices
 
 var bad = 0
 func check(_ name: String, _ ok: Bool, _ got: String = "") { if !ok { bad += 1 }; print("\(ok ? "ok  " : "FAIL") \(name)\(got.isEmpty ? "" : ": " + got)") }
-setbuf(stdout, nil)
-let application = NSApplication.shared
-application.setActivationPolicy(.regular)
-application.finishLaunching()
 
 /// Lets our own window live while we wait.
 @MainActor func wait(_ seconds: Double, until done: () -> Bool = { false }) {
   let end = Date().addingTimeInterval(seconds)
+  let application = NSApplication.shared
   while Date() < end && !done() {
     if let e = application.nextEvent(matching: .any, until: Date().addingTimeInterval(0.03), inMode: .default, dequeue: true) { application.sendEvent(e) }
   }
@@ -65,6 +62,11 @@ func text(_ e: AXUIElement?) -> String {
 /// start 3 7 TextEdit normal -> TextEdit
 func app(_ line: String) -> String { let p = line.components(separatedBy: " "); return p.count == 5 && p[0] == "start" ? p[3] : "not started: \(line)" }
 
+// ----- the test. All of it on the main thread, as windows need -----
+@MainActor func test() {
+let application = NSApplication.shared
+application.setActivationPolicy(.regular)
+application.finishLaunching()
 guard AXIsProcessTrusted() else { print("SKIPPED: no Accessibility permission here, so nothing was tested"); exit(2) }
 do { try helper.run() } catch { print("FAIL the helper did not start"); exit(1) }
 check("the helper is ready", next(15) == "ready")
@@ -82,11 +84,11 @@ let stop = next(); check("fn once stops", stop == "stop", stop)
 let short = "See you at lunch. Café 👋 "
 var got = insert("insert", 1, short)
 check("the text is typed", got == "inserted 1 ok", got); wait(0.5)
-check("TextEdit holds exactly that, once", text(field) == short)
+check("TextEdit holds exactly that, once", text(field) == short, "\(text(field).count) of \(short.count) characters")
 let long = String(repeating: "The meeting is at noon, bring the blue folder. ", count: 14)
 got = insert("insert", 1, long)
 check("a long text is typed", got == "inserted 1 ok", got); wait(1)
-check("TextEdit holds all of it, in order", text(field) == short + long)
+check("TextEdit holds all of it, in order", text(field) == short + long, "\(text(field).count) of \((short + long).count) characters")
 
 open(["-a", "Finder"]); wait(8, until: { isFront("com.apple.finder") }); wait(0.5)
 got = insert("insert", 1, "WRONG"); check("another app in front: nothing is typed", got == "inserted 1 moved" && text(field) == short + long, got)
@@ -114,3 +116,7 @@ got = insert("insert", 5, "WRONG"); check("the focus moved to the password box: 
 toHelper.fileHandleForWriting.closeFile(); wait(5, until: { !helper.isRunning }); check("the helper ends with us", !helper.isRunning)
 if helper.isRunning { helper.terminate() }
 print(bad == 0 ? "typing: all ok" : "typing: \(bad) FAILED"); exit(bad == 0 ? 0 : 1)
+}
+
+setbuf(stdout, nil)
+MainActor.assumeIsolated { test() }

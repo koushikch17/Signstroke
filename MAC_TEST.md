@@ -12,23 +12,37 @@ Thank you for helping. This takes about 30 minutes. You do not need to know sign
 - Save your work first. Do not test in a chat or an e-mail to a real person.
 
 ## 1. Prepare your Mac
-1. Open **System Settings, Keyboard**. Write down what you have now, so that you can put it back.
-2. Set **Press fn key to** (or **Press globe key to**) to **Do Nothing**.
-3. Under **Dictation**, if the shortcut uses fn or the globe key, choose another one.
+First look which macOS you have: Apple menu, **About This Mac**. You need the number in step 2.5. The names below are from Apple's pages for macOS 27. On macOS 26 one or two may be a little different.
+
+1. Open the Apple menu, **System Settings**, and choose **Keyboard** in the list at the side. Write down what you have now, so that you can put it back.
+2. Set **Press fn key to** (it can also show a globe instead of fn) to **Do Nothing**.
+3. On the same page, under **Dictation**, look at **Shortcut**. If it says **Press Fn (Function) Key Twice**, choose another one.
 
 ## 2. Start it
+You see these things in this order. The exact words of macOS can differ.
+
 1. Double-click `Signstroke-mac-test-arm64.zip`. Move **Signstroke** to your **Desktop**.
 2. Open **Terminal** and paste this line. It starts the app and keeps a log on your Desktop:
 
    ```
    open --stderr ~/Desktop/signstroke-log.txt ~/Desktop/Signstroke.app
    ```
-3. macOS will probably say that it cannot check the app. Choose **Done**, not Move to Bin. Then open **System Settings, Privacy & Security**, scroll down, and choose **Open Anyway** next to Signstroke. Paste the line again.
+3. **A warning that Apple cannot check the app.** That is expected: the app has no Apple certificate. Choose **Done**, not Move to Trash.
+4. **Allow this one app.** Go to **System Settings, Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to Signstroke. The button stays for about an hour. macOS then asks for your login password, or shows the warning again with **Open**. If the app does not start by itself, paste the line from step 2 again.
    If there is no such button, stop and write to us. Do not turn off any other protection.
-4. macOS asks for **Accessibility**, and perhaps **Input Monitoring**. Allow both for **Signstroke**. They let it hear the shortcut and type for you.
-   Newer macOS versions use other names for Accessibility: **Device Control and Data Access**, or **System & App Protection Override**. If macOS asks nothing, open that list under **Privacy & Security** and add Signstroke with **+**.
-5. Quit Signstroke: the small blue circle at the top right of the screen, **Quit**. Then paste the line from step 2 again.
-6. Read the first page and choose **I agree**. The camera question comes at the first recording. Allow it, then start that recording again.
+5. **Two permissions, for Signstroke.** They let it hear the shortcut and type for you. This is a strong permission: with it an app can control your Mac. Give it only if you trust Koushik, and take it away after the test. If you would rather not, stop here: that is fine.
+   Go to **System Settings, Privacy & Security**, and open the list for your macOS:
+
+   | Your macOS | List | What to do |
+   |---|---|---|
+   | 13 to 26 | **Accessibility** | Allow Signstroke when macOS asks, or add it with **+**, and switch it on |
+   | 27.0 to 27.2 | **Device Control and Data Access** | the same |
+   | 27.3 or newer | **System & App Protection Override** | macOS asks nothing. Click **+**, choose Signstroke, then **Override System Protections**. With **Choose Apps** the shortcut does not work |
+
+   Then open **Input Monitoring** in the same place and allow Signstroke there too, with **+** if it is not in the list.
+6. **Quit Signstroke and start it again:** the small blue circle at the top right of the screen, **Quit**, then the line from step 2.
+7. **Signstroke's first page.** Read it and choose **I agree**.
+8. **The camera question** comes at the first recording. Allow it, then start that recording again. You can change it later under **Privacy & Security, Camera**.
 
 ## 3. The eight checks
 Write **yes** or **no** for each, and a few words when it is no.
@@ -46,6 +60,12 @@ Write **yes** or **no** for each, and a few words when it is no.
 
 **Stop at once** and tell us if text lands in a wrong place or in a password box.
 
+**If nothing works although both permissions are on:** you may have an older copy of Signstroke in the lists. Remove it there with **-**, add the new one with **+**, and start Signstroke again.
+
+**If it says "The shortcut stopped" again and again:** macOS may be blocking the small keyboard program inside the app. Look for a second **Open Anyway** under Privacy & Security, Security. If there is none, stop and tell us.
+
+**If password boxes are named although you are in an ordinary text box:** log out of your Mac and in again. Another app can leave macOS in its password mode.
+
 **If fn twice does nothing:** press **Control+Option+S** instead, to start and to stop, and do the checks that way. Or choose **Shortcut, Double-press Space** in the menu of the blue circle: then one of the two spaces also appears in your text. Tell us which keyboard you have. Many keyboards that Apple did not make never send fn to the Mac.
 
 ## 4. Send us
@@ -55,7 +75,7 @@ Write **yes** or **no** for each, and a few words when it is no.
 
 ## 5. Clean up
 1. **Quit Signstroke first.** Taking permissions away while it runs can block the keyboard for a moment.
-2. **System Settings, Privacy & Security**: remove Signstroke under **Accessibility**, **Input Monitoring** and **Camera**.
+2. **System Settings, Privacy & Security**: switch Signstroke off in the list from step 2.5, and under **Input Monitoring** and **Camera**. If there is a **-** under the list, you can also remove it there.
 3. Put the fn key and Dictation settings back.
 4. Move Signstroke and the log to the Bin. Its settings are in the folder `Library/Application Support/Signstroke` in your home folder: you can delete that too.
 
