@@ -1,5 +1,7 @@
 # Testing Signstroke on a Mac
 
+**At most 15 SHORT messages, please, 3 to 5 seconds each. Every message uses real credit that Koushik pays for, and a longer one uses more.** The checks below need 7.
+
 Thank you for helping. This takes about 40 minutes.
 
 **What it is:** you press fn twice, sign in ASL to the camera, press fn once, and the English is typed where your cursor is. If a message is serious or the app is not sure, it shows you your hands and the English first, and types only when you press **Type it**.
@@ -8,7 +10,6 @@ Thank you for helping. This takes about 40 minutes.
 - **This copy translates for real.** After each recording, your full video, **with your face** and everything behind you, goes through Koushik's server to a company called Sign-Speak. Koushik's server does not keep it. Sign-Speak may keep it for 30 days or longer and use it to train AI.
 - So sit where nobody else is in the picture, and show nothing private. If you do not want this, stop here: that is fine.
 - Only recordings that you finish are sent. When you press Esc while you record, nothing is sent.
-- **Each message uses some of Koushik's Sign-Speak credit, and a longer one uses more. Please keep them short, about 3 to 5 seconds, and make at most 15.** The checks below need 7.
 - It is for adults only, and not for emergencies.
 
 **About this version**
