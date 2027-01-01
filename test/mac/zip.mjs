@@ -55,7 +55,16 @@ const switches = port => [`--remote-debugging-port=${port}`, `--host-resolver-ru
 let browser = null;
 async function attach(port) { browser = await until('the pages of the app', () => chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 5_000 }).catch(() => null), 30_000); return Boolean(browser); }
 const page = name => browser?.contexts().flatMap(c => c.pages()).find(p => p.url().includes(`/${name}/`)) ?? null;
-const shows = async name => { const p = page(name); return p ? p.evaluate(() => document.visibilityState === 'visible' && (document.getElementById('root')?.shadowRoot ?? document.body).textContent).catch(() => '') : ''; };
+/** Chromium can call a page hidden although its window is on the screen. So macOS's own list of windows decides then: one of ours that is as wide as the first page. */
+const onScreen = () => main().some(pid => (see('windows', String(pid)) ?? []).some(b => b.Width >= 500 && b.Height >= 300));
+let toldHidden = false;
+const shows = async name => {
+  const p = page(name), seen = p ? await p.evaluate(() => ({ state: document.visibilityState, text: (document.getElementById('root')?.shadowRoot ?? document.body).textContent })).catch(() => null) : null;
+  if (!seen) return ''; if (seen.state === 'visible') return seen.text;
+  if (name !== 'welcome' || !onScreen()) return '';
+  if (!toldHidden) { toldHidden = true; tell('Chromium calls the page hidden, but macOS shows its window', main().flatMap(pid => see('windows', String(pid)) ?? [])); }
+  return seen.text;
+};
 const bar = async () => await page('pill')?.evaluate(() => [...document.querySelectorAll('.pill:not([hidden]) :is(p.text, button)')].filter(e => !e.closest('[hidden]')).map(e => e.textContent).join(' | ')).catch(() => '') ?? '';
 const barSays = (what, ms) => until(`the bar: ${what}`, async () => { const b = await bar(); return b.includes(what) ? b : ''; }, ms);
 /** Presses "Allow" when macOS asks for the camera, and writes down each question once. */

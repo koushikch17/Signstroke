@@ -125,7 +125,7 @@ final class Keys {
       let ax = AXUIElementCreateApplication(t.pid)
       _ = ask(ax, kAXRoleAttribute); _ = AXUIElementSetAttributeValue(ax, "AXManualAccessibility" as CFString, kCFBooleanTrue)
     }
-    for ms in [300, 1000, 2500] {
+    for ms in [300, 700, 1200, 1800, 2500, 4000] { // Safari can need some seconds for its first page
       work.asyncAfter(deadline: .now() + .milliseconds(ms)) {
         guard mineId == id, rec || busy, let t = target, front()?.processIdentifier == t.pid else { return }
         if let f = t.field, refuse(f) != "blocked" { return } // known already
