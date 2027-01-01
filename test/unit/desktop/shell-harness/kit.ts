@@ -206,12 +206,15 @@ export async function pillSays(name: string, words: string, actions?: NoticeActi
   check(name, have.join() === want.join(), { words, buttons: have, ...(have.join() === want.join() ? {} : { want }) });
 }
 export async function pillClick(action: NoticeAction): Promise<void> {
-  const label = JSON.stringify(WORDS.actions[action]);
+  const label = JSON.stringify(WORDS.actions[action]); if (action !== 'cancel') await sleep(620); // a new button ignores clicks at first
   if (!await js<boolean>('pill', `(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent === ${label} && !b.closest('[hidden]')); b?.click(); return Boolean(b); })()`)) throw new Error(`the pill has no button ${label}`);
 }
 export const reviewJs = <T>(code: string): Promise<T> => js<T>('review', `(root => { ${code} })(document.getElementById('root').shadowRoot)`);
 export async function reviewOpen(): Promise<void> {
-  await until('the review', async () => state() === 'review' && running.window('review')?.isVisible() && await reviewJs<boolean>(`return Boolean(root?.querySelector('h1'))`));
+  await until('the review', async () => state() === 'review' && running.window('review')?.isVisible() && await reviewJs<boolean>(`return Boolean(root?.querySelector('h1'))`)).catch(async (e: unknown) => {
+    const w = running.window('review'); let page = 'none'; if (w) page = await Promise.race([w.webContents.executeJavaScript('JSON.stringify([document.readyState, document.documentElement.dataset.ready, Math.round(performance.now())])').then(String, x => `error ${String(x)}`), sleep(3_000).then(() => 'no answer')]);
+    throw new Error(`${(e as Error).message} window ${w ? `yes, shown ${w.isVisible()}, loading ${w.webContents.isLoading()}, process ${w.webContents.getOSProcessId()}, page ${page}` : 'no'}`);
+  });
   noScore(await reviewJs<string>(`return root.textContent`));
 }
 export const reviewGone = (): Promise<void> => until('the review to close', () => running.window('review') === null);

@@ -58,7 +58,7 @@ const memory = (): number => Math.round(app.getAppMetrics().reduce((sum, p) => s
 /** The pill reads the hands from the clip while the answer is awaited. Nobody sees that, Cancel ends it, and nothing of it stays. */
 async function cancelledReading(id: string, recordMs: number): Promise<void> {
   await js('pill', `window.readers = 0; { const W = Worker; window.Worker = class extends W { constructor(...a) { super(...a); readers++; } terminate() { if (!this.over) { this.over = true; readers--; } super.terminate(); } }; } void 0`);
-  await sleep(5_000); const before = memory(); let most = before;
+  let before = 0, most = 0; // before: after the first round, when the hand tracker and the graphics chip are loaded. More rounds must not add to it
   for (const how of ['Cancel', 'lock, then Cancel', 'Cancel, then a new start at once'] as const) {
     keys.press(); await until('recording', () => state() === 'recording', 20_000); await sleep(recordMs); keys.tap();
     await until('hands read from the clip', () => running.ctx().read.length > 8, 20_000); most = Math.max(most, memory());
@@ -68,6 +68,7 @@ async function cancelledReading(id: string, recordMs: number): Promise<void> {
     const ctx = running.ctx(); check(`${id}, ${how}: main has no clip and no hands any more`, ctx.clip === null && ctx.read.length === 0 && !ctx.readAll && ctx.frames.length === 0);
     await sleep(300); check(`${id}, ${how}: the reading has ended`, await js('pill', `readers`) === 0 && running.ctx().read.length === 0);
     if (how.endsWith('at once')) { await until('recording again', () => state() === 'recording', 20_000); await sleep(500); trayClick(WORDS.tray.cancel); await until('cancelled', () => state() === 'notice'); }
+    if (!before) { await sleep(6_000); before = memory(); }
     await sleep(1_000);
   }
   // A busy PC frees it later, so up to 40 s. A leak never comes back.
@@ -125,6 +126,14 @@ const PARTS: Record<string, () => Promise<void>> = {
       check(`slow page ${n}: a click before it was seen, and one that came late, do nothing`, state() === 'review'); typedExactly(`slow page ${n}: nothing typed`);
       await reviewClick(R.type); await pillSays(`slow page ${n}: Type it works`, SENT, ['check_last']); await reviewGone(); typedExactly(`slow page ${n}: typed once`, `return: ${words(serious).text}`);
     }
+  },
+  /** Enter held on a button must not go on in his app, so it presses when it comes up. */
+  async 'review-enter'() {
+    await boot(); await scenario('serious'); await sign(); await reviewOpen(); await sleep(1_300); const page = (running.window('review') as NonNullable<ReturnType<typeof running.window>>).webContents;
+    const key = (type: 'keyDown' | 'char' | 'keyUp'): void => { page.sendInputEvent({ type, keyCode: 'Enter' }); }; // as from a keyboard: for these the browser itself presses a button too
+    await reviewJs(`[...root.querySelectorAll('button')].find(b => b.textContent === ${JSON.stringify(R.type)}).focus()`); await sleep(700);
+    key('keyDown'); key('char'); await sleep(200); key('keyDown'); key('char'); await sleep(200); check('Enter held on Type it: nothing yet', state() === 'review'); typedExactly('Enter held: nothing typed');
+    approve(await reviewEnglish()); key('keyUp'); await pillSays('Enter let go: typed', SENT, ['check_last']); await reviewGone(); typedExactly('Enter let go: typed once', `return: ${words(serious).text}`);
   },
   async slow() {
     await boot(); await scenario('slow'); await sign(); const from = Date.now();
@@ -379,7 +388,7 @@ const PARTS: Record<string, () => Promise<void>> = {
     const icon = nativeImage.createFromDataURL(`data:image/png;base64,${TRAY_PNG.at(-1)?.png ?? ''}`); check('the tray icon is a picture', !icon.isEmpty() && icon.getSize().width === 32); writeFileSync(join(plan.out, 'tray-icon.png'), icon.resize({ width: 128 }).toPNG());
     check('the pill is put at the top centre of the screen with the pointer', places.length > 0 && places.every(p => p.right), places.at(-1));
     check('the pill cannot take the focus', running.window('pill')?.isFocusable() === false);
-    await pillSays('its notice is on', SENT); const spot = await js<{ x: number; y: number }>('pill', `(() => { const r = document.querySelector('button').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()`);
+    await pillSays('its notice is on', SENT); await sleep(700); /* a new button ignores clicks for 0.6 s */ const spot = await js<{ x: number; y: number }>('pill', `(() => { const r = document.querySelector('button').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()`);
     const page = running.window('pill')?.webContents as WebContents; for (const type of ['mouseDown', 'mouseUp'] as const) page.sendInputEvent({ type, ...spot, button: 'left', clickCount: 1 });
     await until('Check last after a mouse click', () => state() === 'review'); check('a mouse click reaches a pill button', true); await until('its page', () => reviewJs<boolean>(`return Boolean(root?.querySelector('h1'))`)); await reviewClick(R.close); await reviewGone();
 

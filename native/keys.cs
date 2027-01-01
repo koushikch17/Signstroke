@@ -112,12 +112,14 @@ static class K {
   static string Insert(int n, string text, bool back){
     IntPtr w,f; lock(gate){ if(n!=id) return "stale"; w=target; f=tFocus; }
     if(w==IntPtr.Zero||!IsWindow(w)) return "gone"; if(Elevated(w)) return "elevated";
-    if(back){ Raise(w); while(clock.ElapsedMilliseconds<1200&&(GetForegroundWindow()!=w||Focus()!=f)) Thread.Sleep(20); }
+    if(back){ while((GetAsyncKeyState(0x0D)&0x8000)!=0){ if(clock.ElapsedMilliseconds>1500) return "modifier"; Thread.Sleep(20); } // Enter on Type it, still held: its repeats must not reach his app
+      long from=clock.ElapsedMilliseconds; Raise(w); while(clock.ElapsedMilliseconds-from<1200&&(GetForegroundWindow()!=w||Focus()!=f)) Thread.Sleep(20); }
     if(GetForegroundWindow()!=w||Focus()!=f) return "moved";
     bool edit=Cls(f).IndexOf("Edit",StringComparison.OrdinalIgnoreCase)>=0; int style=GetWindowLong(f,-16);
     if(edit){ if((style&0x20)!=0) return "password"; IntPtr r;                        // rich edits can hide text without that style, so ask too (EM_GETPASSWORDCHAR)
       if(Ask(f,0xD2,IntPtr.Zero,IntPtr.Zero,2,Left(300),out r)==IntPtr.Zero) return "blocked"; if(r!=IntPtr.Zero) return "password"; } // no answer: it may be a password box, so nothing is sent. Not "password", because we do not know
     if(Secret(w)) return "password";
+    string shell=Cls(w); if(shell=="Progman"||shell=="WorkerW") return "blocked";      // the empty desktop takes keys, but the text would be nowhere
     var c=text.ToCharArray(); for(int i=0;i<c.Length;i++) if(char.IsControl(c[i])||c[i]=='\u2028'||c[i]=='\u2029') c[i]=' ';
     if(c.Length==0) return "ok"; if(edit) return Direct(w,f,new string(c),(style&0x800)!=0);
     limit+=20*c.Length;

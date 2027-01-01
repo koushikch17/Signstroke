@@ -30,6 +30,7 @@ Everything we tested, what was a stand-in, and what still goes wrong. The short 
 
 **Found by our own tests**
 - In versions 0.1.0 and 0.1.1, on a busy PC, a click that came just as the review opened could press **Type it** before anyone had read the message. Version 0.1.2 corrects this, and a test with a slowed page now covers it.
+- Before 0.1.3, **Sign again** typed in the window you had looked at last, not in the one you started in. A click meant for another window could press a button in the review, and a held Enter could go on in the chat behind it. Version 0.1.3 corrects these, with tests.
 
 **The product**
 - Windows only, and the installer is not signed. It was installed from the installer on one PC, ours.
@@ -46,7 +47,7 @@ All on one Windows 11 laptop, on December 31, 2026. Where a real part was replac
 | Whole app with a computer-made clip as the webcam: real recording, hand tracking, check and review. Three clips, three times each | 9 of 9 as expected | Keys and the text field were scripted. The translations were the real ones from below, sent again after 10 seconds |
 | The same, live with IRIS 5, two clips twice each | 4 of 4 right, see below | Keys and the text field were scripted |
 | Typing 660 characters in Notepad | 4 of 4 runs exact | Text came from the test |
-| The final version: recording, and the whole app from the shortcut to the typed text | 571 checks pass, and 40 more with two of the clips as the webcam in 5 of 7 runs. In the other two the laptop was busy with other work: once the hands were not read in time, once memory was still high when it was measured. Nothing wrong was typed | Keys, the text field, translations and most cameras were stand-ins |
+| The final version: recording, and the whole app from the shortcut to the typed text | 579 checks pass on 0.1.3, and 40 more with two of the clips as the webcam. When other work kept the laptop busy, some runs of 0.1.2 and 0.1.3 failed: a window or the hands came later than the test allows, or memory was still high. Nothing wrong was typed in any of them | Keys, the text field, translations and most cameras were stand-ins |
 | Password boxes on web pages in Chrome and Edge | refused, 32 of 32 | Test pages |
 | Shortcut and typing by hand | all 9 steps pass | An earlier version of the typing helper |
 | Cutting out the hands, on two public clips in which a hand touches the face | 214 pictures looked at one by one: no eye, nose or mouth shows | Other people's clips, not our own users |

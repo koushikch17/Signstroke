@@ -146,7 +146,9 @@ export function createService(options: ServiceOptions): Service {
       for (;;) {
         t ??= await current(signal);
         const a = await ask({ ...q, signal, headers: { ...q.headers, authorization: `Bearer ${t.token}` } });
+        if (a.status === 402 && t.tier === 'judge' && q.method === 'POST') { await forget(); t = await request(undefined, signal); continue; } // the judges' credit is used up: go on with the public credit
         if (a.status !== 401) return a;
+        if (t.tier === 'judge' && q.method === 'GET') throw new ServiceFailure('unauthorised', { forgetHandle: true }); // an older message under a new judge code: the code stays
         if (renewed) throw new ServiceFailure('unauthorised', { forgetHandle: true });
         renewed = true; t = await renew(t, signal);
       }
@@ -155,14 +157,15 @@ export function createService(options: ServiceOptions): Service {
 
   // ----- jobs -----
   async function follow(handle: string, send: (q: Ask) => Promise<Answer>, signal: AbortSignal, until: number, first: number): Promise<Translation> {
-    const began = now(); let next = first;
+    const began = now(); let next = first, bad = 0;
     for (;;) {
       if (next) { if (now() + next > until) throw new ServiceFailure('server'); await pause(next, signal); }
       const a = await send({ method: 'GET', path: `/api/translate/${encodeURIComponent(handle)}` });
       next = Math.max(a.retryMs, now() - began < FAST_FOR_MS ? POLL_MS : SLOW_MS);
       if (a.status === 429 || a.status === 503) { if (now() + next > until) throw new ServiceFailure('busy'); continue; } // the job still runs: only our question was too much
+      if (a.status >= 500 && ++bad < 3 && now() + next <= until) continue; // one failed question does not end the job
       if (a.status !== 200) throw new ServiceFailure(codeOf(a));
-      const b = a.body;
+      bad = 0; const b = a.body;
       if (isObj(b) && b.status === 'working') continue;
       const translation = isObj(b) && b.status === 'done' ? readTranslation(b.translation) : null;
       if (translation) return translation;

@@ -1,12 +1,12 @@
 /** The user may still be typing in another app when the review opens. */
 export const GUARD_MS = 600;
 /**
- * A click that comes before anything was read. A mouse click counts from the first picture on the screen, so a first click
- * on a window without focus works. A button pressed from the keyboard gives a click with detail 0 and counts from the first
- * focus, as keys do. Not from the mount: on a busy PC it can take longer than GUARD_MS.
+ * A click that comes before anything was read. It counts from the first picture on the screen and from the first focus, as keys
+ * do. So a click that was meant for the window behind only brings this one forward. Not from the mount: on a busy PC that can
+ * take longer than GUARD_MS.
  */
-export function earlyClick(detail: number, sinceSeen: number, sinceFocus: number): boolean {
-  return sinceSeen < GUARD_MS || (detail === 0 && sinceFocus < GUARD_MS);
+export function earlyClick(sinceSeen: number, sinceFocus: number): boolean {
+  return sinceSeen < GUARD_MS || sinceFocus < GUARD_MS;
 }
 export type KeyAction = 'discard' | 'leaveEdit' | 'playPause' | 'previous' | 'next' | 'block' | 'none';
 export interface KeyFacts {

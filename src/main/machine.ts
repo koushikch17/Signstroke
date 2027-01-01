@@ -404,11 +404,11 @@ class Machine {
     this.prepare();
   }
   again(): void {
-    const { c } = this, run = c.run, { source, practice } = c; // the same source: a sample never turns the camera on
+    const { c } = this, run = c.run, { source, practice, target } = c; // the same source: a sample never turns the camera on. The same window: not the one he looked at last
     if (source.kind === 'camera' && !this.hasConsent()) { this.needConsent(); return this.add({ do: 'review:close', run }); }
-    this.newRun({ source, practice });
+    this.newRun({ source, practice, target });
     this.helper('idle');
-    if (c.helper === 'up') { if (practice) this.listen(); else this.ask('run'); }
+    if (c.helper === 'up') { if (practice) this.listen(); else this.ask(c.target ? 'rejoin' : 'run'); }
     this.add({ do: 'review:close', run });
     this.prepare();
   }

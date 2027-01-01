@@ -209,6 +209,10 @@ test('after a restart the helper id is the new one, or 0', () => {
   at.offline().exit().send({ type: 'helper:ready' }).press('try_again').result().is('notice', N.moved).not('helper insert'); // an old id is never used
 });
 test('an old notice timer does not close a newer notice', () => { const a = at.sent(), old = a.out.find(e => e.do === 'timer' && e.name === 'notice'); assert.ok(old?.do === 'timer'); a.send({ type: 'tray', item: 'copy_last', welcomeFront: false }).send({ type: 'timer', name: 'notice', run: old.run, seq: old.seq }).is('notice', N.copied); });
+test('Sign again in another window: the English is offered, not typed there', () => {
+  const a = at.review(); a.send({ type: 'review:again', run: a.ctx.run }).start({ hwnd: '88', app: 'word' }).live().tap().done(); a.gate = 'type'; a.result().is('notice', N.moved).not('helper insert', 'helper return');
+  const b = at.review(); b.send({ type: 'review:again', run: b.ctx.run }).start().live().tap().done(); b.gate = 'type'; b.result().is('typing').has('helper insert');
+});
 test('Check last keeps a waiting message', () => { const a = at.sent().start().live().tap().done().fail('offline').send({ type: 'tray', item: 'check_last', welcomeFront: false }).is('review'); a.send({ type: 'review:discard', run: a.ctx.run }).is('notice', WORDS.serviceErrors.offline).press('try_again').is('translating').has('upload'); });
 test('with the real gate and cleaner: a low score opens the review, a good score types the cleaned text', () => {
   const a = at.uploading(), answer = (confidence: number) => step(a.ctx, { type: 'service:result', run: a.ctx.run, translation: { ...T, confidence }, now: 0 }); // no test parts passed in

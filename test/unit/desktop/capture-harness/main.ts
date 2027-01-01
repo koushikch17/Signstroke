@@ -213,6 +213,10 @@ async function notices(): Promise<void> {
   state('translating', { text: WORDS.pill.slow, actions: ['cancel'] }); await shot('slow'); await checkFits('slow', 1);
   state('notice', { text: WORDS.notice.moved, detail: 'Hello, this is an invented sentence that is long enough to be cut off at the end of the line.', actions: ['insert_here', 'copy', 'discard'] });
   await shot('notice'); await checkFits('notice with the English', 3);
+  // New buttons ignore clicks for 0.6 s: such a click was meant for what stood there before
+  state('notice', { text: WORDS.notice.moved, actions: ['copy', 'discard'] }); await js(`new Promise(r => requestAnimationFrame(() => { document.querySelectorAll('button')[1].click(); r(); }))`); await sleep(100);
+  check('a click on a button that has only just come does nothing', !seen.some(e => e.name === 'notice:action'));
+  state('notice', { text: WORDS.notice.moved, actions: ['insert_here', 'copy', 'discard'] }); await sleep(700);
   await js(`document.querySelectorAll('button')[1].click(); void 0`); await sleep(100);
   check('a button answers with its action', seen.some(e => e.name === 'notice:action' && e.data.action === 'copy'));
   state('notice', { text: WORDS.serviceErrors.offline, actions: ['try_again', 'recorded_sample', 'discard'] }); await shot('notice-wide'); await checkFits('widest notice', 3);

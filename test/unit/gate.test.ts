@@ -45,6 +45,11 @@ test('fifteen serious topics the first rules missed', () => {
   }
 });
 
+test('plain cries for help and news of a death open the review', () => {
+  for (const text of ['Help!', 'I need help.', 'Please help.', 'Call for help.', 'He will not wake up.', 'I am hurt.', 'My chest feels tight.', 'I fell down the stairs.', 'Someone is breaking in.', 'There is a man in my house.', 'I took all my sleeping tablets.', 'He put his hands on me.', 'I lost the baby.', 'My mother passed away.'])
+    assert.equal(run(text).action, 'review', text);
+  for (const text of ['Thank you for your help.', 'Can you help me move the table?', 'I need help with my homework.', 'I put the cup on the table.']) assert.equal(run(text).action, 'type', text);
+});
 test('marks slice to the exact words', () => {
   const rows: [string, string[]][] = [
     ['I can’t breathe.', ['can’t breathe']],

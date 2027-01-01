@@ -15,8 +15,8 @@ const never = new AbortController().signal;
 
 /** A clock that runs ahead: a wait takes 5 real ms. The time limits (15 s, 60 s) take `limit` real ms and are written down apart. */
 function clock(limit = 5000) {
-  const waits: number[] = [], limits: number[] = []; let ahead = 0;
-  return { waits, limits, now: () => Date.now() + ahead, sleep: (ms: number, signal?: AbortSignal) => new Promise<void>((ok, no) => {
+  const waits: number[] = [], limits: number[] = []; let ahead = 0; const from = Date.now(); // only our own waiting moves this clock, so a busy PC does not change the steps
+  return { waits, limits, now: () => from + ahead, sleep: (ms: number, signal?: AbortSignal) => new Promise<void>((ok, no) => {
     if (signal?.aborted) return no(new Error('stopped'));
     const long = ms >= 10_000; (long ? limits : waits).push(ms);
     const t = setTimeout(() => { ahead += ms; ok(); }, long ? limit : 5);
@@ -123,6 +123,20 @@ test('401: one new token, one more try', async () => {
   const s = stub([no(), fresh('new'), accepted(), done()]); await s.service.translate(clip(), 'k', never, () => {});
   assert.deepEqual(s.calls.map(c => c.headers.authorization), ['Bearer tok', undefined, 'Bearer new', 'Bearer new']); assert.deepEqual([s.calls[0]?.headers['idempotency-key'], s.calls[2]?.headers['idempotency-key']], ['k', 'k']);
   await failure(stub([no(), fresh('new'), no()]).service.translate(clip(), 'k', never, () => {}), 'unauthorised', { forgetHandle: true });
+});
+test('one failed question about the job does not end it, three in a row do', async () => {
+  const bad = (n: number) => json(n, { code: 'server' }), s = stub([accepted(), bad(502), working(), bad(500), bad(504), done()]);
+  assert.equal((await s.service.translate(clip(), 'k', never, () => {})).text, 'hi');
+  await failure(stub([accepted(), bad(502), bad(502), bad(502)]).service.translate(clip(), 'k', never, () => {}), 'server');
+});
+test("the judges' credit is used up: the message goes on with the public credit", async () => {
+  const none = () => json(402, { code: 'no_credit' }), s = stub([none(), new Response(token({ token: 'new' })), accepted(), done()], { store: memory(token({ tier: 'judge' })) });
+  assert.equal((await s.service.translate(clip(), 'k', never, () => {})).text, 'hi'); assert.deepEqual(s.calls.map(c => c.headers.authorization), ['Bearer tok', undefined, 'Bearer new', 'Bearer new']);
+  await failure(stub([none()]).service.translate(clip(), 'k', never, () => {}), 'no_credit');
+});
+test('an older message that the judge code cannot read does not throw the code away', async () => {
+  const store = memory(token({ tier: 'judge' })); await failure(stub([json(401, { code: 'unauthorised' })], { store }).service.resume('h1', never), 'unauthorised', { forgetHandle: true });
+  assert.equal(store.value, token({ tier: 'judge' }));
 });
 test('stop: an abort is not an error, and nothing more is sent', async () => {
   for (const replies of [['hang'], [accepted(), 'hang']] as Reply[][]) {
