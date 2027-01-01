@@ -59,6 +59,13 @@ const shows = async name => { const p = page(name); return p ? p.evaluate(() => 
 /** The page is there a moment before its words are. */
 const says = async (name, words) => { const t = await shows(name); return t && t.includes(words) ? t : ''; };
 const bar = async () => await page('pill')?.evaluate(() => [...document.querySelectorAll('.pill:not([hidden]) :is(p.text, button)')].filter(e => !e.closest('[hidden]')).map(e => e.textContent).join(' | ')).catch(() => '') ?? '';
+/** When the bar shows nothing: can the test still reach its page, and what does the app say about itself. */
+async function whyNoBar() {
+  const p = page('pill'), pages = browser?.contexts().flatMap(c => c.pages()).map(q => q.url().split('/')[3]) ?? [];
+  const answer = p ? await Promise.race([p.evaluate(() => document.visibilityState), sleep(2_000, 'no answer in 2 s')]).catch(e => String(e.message).slice(0, 120)) : 'no page';
+  tell('the page of the bar', { pages, answer, windows: main().flatMap(pid => see('windows', String(pid)) ?? []).map(w => `${w.Width}x${w.Height}`) });
+  for (const f of ['first.txt', 'second.txt']) if (existsSync(join(temp, f))) tell(f, readFileSync(join(temp, f), 'utf8').split('\n').filter(l => /^(helper:|app |.*(failed|error|ended|crash))/i.test(l) && !/XPC/.test(l)).slice(-12));
+}
 const barSays = (what, ms) => until(`the bar: ${what}`, async () => { const b = await bar(); return b.includes(what) ? b : ''; }, ms);
 /** What a person sees: the part of the screen where our big window is. A window that was never painted is white, ours are dark. */
 function whitePart() {
@@ -82,7 +89,7 @@ async function answerMac() {
 async function sign() {
   see('shortcut');
   const live = await until('Sign now', async () => { await answerMac(); return (await bar()).includes('Sign now'); }, 25_000);
-  if (!live) { tell('the bar says', await bar()); return false; }
+  if (!live) { tell('the bar says', await bar()); await whyNoBar(); return false; }
   await sleep(2_500); see('shortcut'); return true;
 }
 async function inFront(id, ms = 20_000) { return until(`${id} in front`, () => see('front') === id, ms); }
