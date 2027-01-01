@@ -86,8 +86,12 @@ async function answerMac() {
   }
 }
 /** Starts, waits for "Sign now", signs for 2.5 s and stops, all with Control+Option+S. */
+const heard = () => { const f = join(temp, 'second.txt'); return existsSync(f) ? count(readFileSync(f, 'utf8'), 'second shortcut: pressed') : 0; };
 async function sign() {
-  see('shortcut');
+  const before = heard(); see('shortcut');
+  // Sometimes macOS does not pass the press of a program on to the app. The app's own log says so. Only then: press again, as a person would, and say it. A press that was heard gets no second chance.
+  await until('the press to arrive', () => heard() > before, 4_000);
+  if (heard() === before) { console.log('NOTE the press never reached the app, so it is pressed again'); see('shortcut'); await until('the second press to arrive', () => heard() > before, 4_000); }
   const live = await until('Sign now', async () => { await answerMac(); return (await bar()).includes('Sign now'); }, 25_000);
   if (!live) { tell('the bar says', await bar()); await whyNoBar(); return false; }
   await sleep(2_500); see('shortcut'); return true;

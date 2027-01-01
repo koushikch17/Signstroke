@@ -240,6 +240,7 @@ export async function runApp({ argv, parts, userData }: AppOptions): Promise<Run
   /** A held key repeats: only the first press counts. */
   function press(): void {
     const now = Date.now(), again = now - pressedAt < REPEAT_MS; pressedAt = now;
+    if (MAC && !again) console.log('second shortcut: pressed'); // for the test of the finished zip: did macOS pass the press on to us
     if (!again) dispatch({ type: 'hotkey', welcomeFront: welcome.front() });
   }
   try { if (!parts.hotkey(press)) console.error('the second shortcut is taken by another app'); } catch (e) { log('the second shortcut failed', e); }
