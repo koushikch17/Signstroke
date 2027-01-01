@@ -56,6 +56,8 @@ let browser = null;
 async function attach(port) { browser = await until('the pages of the app', () => chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 5_000 }).catch(() => null), 30_000); return Boolean(browser); }
 const page = name => browser?.contexts().flatMap(c => c.pages()).find(p => p.url().includes(`/${name}/`)) ?? null;
 const shows = async name => { const p = page(name); return p ? p.evaluate(() => document.visibilityState === 'visible' && (document.getElementById('root')?.shadowRoot ?? document.body).textContent).catch(() => '') : ''; };
+/** The page is there a moment before its words are. */
+const says = async (name, words) => { const t = await shows(name); return t && t.includes(words) ? t : ''; };
 const bar = async () => await page('pill')?.evaluate(() => [...document.querySelectorAll('.pill:not([hidden]) :is(p.text, button)')].filter(e => !e.closest('[hidden]')).map(e => e.textContent).join(' | ')).catch(() => '') ?? '';
 const barSays = (what, ms) => until(`the bar: ${what}`, async () => { const b = await bar(); return b.includes(what) ? b : ''; }, ms);
 /** What a person sees: the part of the screen where our big window is. A window that was never painted is white, ours are dark. */
@@ -108,7 +110,7 @@ try {
   const log = join(temp, 'first.txt'); writeFileSync(log, '');
   run('open', '--stderr', log, app, '--args', ...switches(9331));
   if (!check('first start: the app runs', await attach(9331))) throw new Error('no app');
-  check('first start: the first page asks for consent', /I agree/.test(await until('the first page', () => shows('welcome')) ?? ''));
+  check('first start: the first page asks for consent', /I agree/.test(await until('the first page', () => says('welcome', 'I agree')) ?? ''));
   await painted('first start');
   check('before consent the shortcut starts no recording', (see('shortcut'), await sleep(1_500), !/Sign now|Get ready/.test(await bar())), await bar());
   await page('welcome').getByRole('button', { name: 'I agree' }).click();
@@ -128,7 +130,7 @@ try {
   // ----- 3. With the permissions. Started from here it has those of this test -----
   const out = openSync(join(temp, 'second.txt'), 'w'), child = spawn(binary, switches(9332), { stdio: ['ignore', out, out], cwd: temp });
   if (!check('second start: the app runs', await attach(9332))) throw new Error('no app');
-  check('started by a person: its window opens and it still knows the consent', /Signstroke is ready/.test(await until('the window', () => shows('welcome')) ?? ''));
+  check('started by a person: its window opens and it still knows the consent', /Signstroke is ready/.test(await until('the window', () => says('welcome', 'Signstroke is ready')) ?? ''));
   await painted('second start');
   check('the helper hears the keyboard', Boolean(await until('keyboard on', () => readFileSync(join(temp, 'second.txt'), 'utf8').includes('helper: keyboard on'))));
 
@@ -170,7 +172,7 @@ try {
   await page('welcome')?.evaluate(() => window.signstroke.call('welcome:close', undefined)).catch(() => {});
   await until('the window closed', async () => !(await shows('welcome')), 5_000);
   run('open', app);
-  check('started again while it runs: its window opens, and there is still one app', /Signstroke is ready/.test(await until('the window', () => shows('welcome')) ?? '') && main().length === 1, main()); await painted('started again');
+  check('started again while it runs: its window opens, and there is still one app', /Signstroke is ready/.test(await until('the window', () => says('welcome', 'Signstroke is ready')) ?? '') && main().length === 1, main()); await painted('started again');
   quit();
   check('quit: every process ends, the helper too', await gone(), processes());
   const lines = readFileSync(join(temp, 'second.txt'), 'utf8'), secret = [normal, serious].some(t => lines.includes(t));
