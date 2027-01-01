@@ -55,18 +55,19 @@ const switches = port => [`--remote-debugging-port=${port}`, `--host-resolver-ru
 let browser = null;
 async function attach(port) { browser = await until('the pages of the app', () => chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 5_000 }).catch(() => null), 30_000); return Boolean(browser); }
 const page = name => browser?.contexts().flatMap(c => c.pages()).find(p => p.url().includes(`/${name}/`)) ?? null;
-/** Chromium can call a page hidden although its window is on the screen. So macOS's own list of windows decides then: one of ours that is as wide as the first page. */
-const onScreen = () => main().some(pid => (see('windows', String(pid)) ?? []).some(b => b.Width >= 500 && b.Height >= 300));
-let toldHidden = false;
-const shows = async name => {
-  const p = page(name), seen = p ? await p.evaluate(() => ({ state: document.visibilityState, text: (document.getElementById('root')?.shadowRoot ?? document.body).textContent })).catch(() => null) : null;
-  if (!seen) return ''; if (seen.state === 'visible') return seen.text;
-  if (name !== 'welcome' || !onScreen()) return '';
-  if (!toldHidden) { toldHidden = true; tell('Chromium calls the page hidden, but macOS shows its window', main().flatMap(pid => see('windows', String(pid)) ?? [])); }
-  return seen.text;
-};
+const shows = async name => { const p = page(name); return p ? p.evaluate(() => document.visibilityState === 'visible' && (document.getElementById('root')?.shadowRoot ?? document.body).textContent).catch(() => '') : ''; };
 const bar = async () => await page('pill')?.evaluate(() => [...document.querySelectorAll('.pill:not([hidden]) :is(p.text, button)')].filter(e => !e.closest('[hidden]')).map(e => e.textContent).join(' | ')).catch(() => '') ?? '';
 const barSays = (what, ms) => until(`the bar: ${what}`, async () => { const b = await bar(); return b.includes(what) ? b : ''; }, ms);
+/** What a person sees: the part of the screen where our big window is. A window that was never painted is white, ours are dark. */
+function whitePart() {
+  const b = main().flatMap(pid => see('windows', String(pid)) ?? []).find(w => w.Width >= 500 && w.Height >= 300); if (!b) return null;
+  const png = join(temp, 'window.png'), bmp = join(temp, 'window.bmp');
+  quiet('screencapture', '-x', `-R${b.X},${b.Y},${b.Width},${b.Height}`, png); quiet('sips', '-s', 'format', 'bmp', png, '--out', bmp);
+  const d = readFileSync(bmp), at = d.readUInt32LE(10), step = d.readUInt16LE(28) / 8; let all = 0, white = 0;
+  for (let i = at; i + 2 < d.length; i += step * 7) { all++; if (d[i] > 240 && d[i + 1] > 240 && d[i + 2] > 240) white++; }
+  return white / all;
+}
+async function painted(name) { let part = null; const ok = await until(`${name}: painted`, () => { part = whitePart(); return part !== null && part < 0.5; }, 8_000); check(`${name}: the window is painted, not white`, ok === true, { white: part }); }
 /** Presses "Allow" when macOS asks for the camera, and writes down each question once. */
 const asked = new Set();
 async function answerMac() {
@@ -108,6 +109,7 @@ try {
   run('open', '--stderr', log, app, '--args', ...switches(9331));
   if (!check('first start: the app runs', await attach(9331))) throw new Error('no app');
   check('first start: the first page asks for consent', /I agree/.test(await until('the first page', () => shows('welcome')) ?? ''));
+  await painted('first start');
   check('before consent the shortcut starts no recording', (see('shortcut'), await sleep(1_500), !/Sign now|Get ready/.test(await bar())), await bar());
   await page('welcome').getByRole('button', { name: 'I agree' }).click();
   check('I agree: the page says that it is ready', /Signstroke is ready/.test(await until('ready', async () => { const t = await shows('welcome'); return t.includes('is ready') ? t : ''; }) ?? ''));
@@ -127,6 +129,7 @@ try {
   const out = openSync(join(temp, 'second.txt'), 'w'), child = spawn(binary, switches(9332), { stdio: ['ignore', out, out], cwd: temp });
   if (!check('second start: the app runs', await attach(9332))) throw new Error('no app');
   check('started by a person: its window opens and it still knows the consent', /Signstroke is ready/.test(await until('the window', () => shows('welcome')) ?? ''));
+  await painted('second start');
   check('the helper hears the keyboard', Boolean(await until('keyboard on', () => readFileSync(join(temp, 'second.txt'), 'utf8').includes('helper: keyboard on'))));
 
   const normal = words('normal'), serious = words('serious');
@@ -144,7 +147,7 @@ try {
     const type = review.getByRole('button', { name: 'Type it', exact: true }); await type.waitFor({ timeout: 10_000 });
     check('review: nothing is typed yet', see('text', 'com.apple.TextEdit')?.role === 'AXTextArea' && !see('text', 'com.apple.TextEdit').text.includes(serious));
     await sleep(2_000); tell('review: the hands', await review.evaluate(() => { const r = document.getElementById('root').shadowRoot, c = r.querySelector('canvas'); return { picture: c ? [c.width, c.height] : null, failed: r.textContent.includes("We couldn't show your hands") }; }));
-    await type.click();
+    await painted('review'); await type.click();
     check('review, Type it: TextEdit is back in front', await inFront('com.apple.TextEdit', 8_000));
     await until('the text', () => see('text')?.text.includes(serious), 8_000);
     check('review, Type it: the English is there once', count(see('text')?.text ?? '', serious) === 1 && count(see('text')?.text ?? '', normal) === 1, see('text'));
@@ -167,7 +170,7 @@ try {
   await page('welcome')?.evaluate(() => window.signstroke.call('welcome:close', undefined)).catch(() => {});
   await until('the window closed', async () => !(await shows('welcome')), 5_000);
   run('open', app);
-  check('started again while it runs: its window opens, and there is still one app', /Signstroke is ready/.test(await until('the window', () => shows('welcome')) ?? '') && main().length === 1, main());
+  check('started again while it runs: its window opens, and there is still one app', /Signstroke is ready/.test(await until('the window', () => shows('welcome')) ?? '') && main().length === 1, main()); await painted('started again');
   quit();
   check('quit: every process ends, the helper too', await gone(), processes());
   const lines = readFileSync(join(temp, 'second.txt'), 'utf8'), secret = [normal, serious].some(t => lines.includes(t));

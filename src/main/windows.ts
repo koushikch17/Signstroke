@@ -34,6 +34,16 @@ function fit(w: BrowserWindow, size: { width: number; height: number }): void {
   const [width = size.width, height = size.height] = w.getContentSize();
   if (width !== size.width || height !== size.height) w.setContentSize(2 * size.width - width, 2 * size.height - height);
 }
+/**
+ * A Mac can call a window covered when it has just opened, and Chromium then paints nothing: on GitHub's macOS 26 the first page stayed white.
+ * Without background throttling a page always counts as visible. On again before show(), for the reason in createPill.
+ */
+function showPainted(show: Show, w: BrowserWindow, how: 'front' | 'inactive'): void {
+  const mac = process.platform === 'darwin';
+  if (mac) w.webContents.setBackgroundThrottling(true);
+  show(w, how);
+  if (mac) w.webContents.setBackgroundThrottling(false);
+}
 /** Loads the page and waits until its script says it is ready. */
 export async function load(w: BrowserWindow, name: Page): Promise<void> {
   await w.loadURL(pageUrl(name));
@@ -147,7 +157,7 @@ export function createReview(o: { show: Show; closed(run: number): void; broke(r
     run: () => slot?.run ?? null,
     shown: async run => (slot?.run === run ? slot.shown : false),
     handle: () => (slot && !slot.w.isDestroyed() ? handleText(slot.w.getNativeWindowHandle()) : null),
-    focus() { if (slot && !slot.w.isDestroyed()) o.show(slot.w, 'front'); },
+    focus() { if (slot && !slot.w.isDestroyed()) showPainted(o.show, slot.w, 'front'); },
     open(run, data) {
       if (slot) close(slot.run);
       const area = workArea(), size = reviewSize(area);
@@ -160,7 +170,7 @@ export function createReview(o: { show: Show; closed(run: number): void; broke(r
       const gone = new Promise<false>(done => { w.on('closed', () => { done(false); if (mine()) { slot = null; if (broken) o.broke(run); else o.closed(run); } }); });
       const loaded = load(w, 'review').then(() => {
         if (!mine() || w.isDestroyed()) return false;
-        w.webContents.send('review:open', data); o.show(w, 'inactive'); return true;
+        w.webContents.send('review:open', data); showPainted(o.show, w, 'inactive'); return true;
       }).catch((e: unknown) => { if (mine()) { o.failed('review did not open', e); broken = true; w.destroy(); } return false; });
       w.webContents.on('render-process-gone', (_e, d) => { if (d.reason === 'clean-exit') return; broken = true; setImmediate(() => { if (!w.isDestroyed()) w.destroy(); }); }); // nothing is typed, and the message stays
       slot = { run, w, shown: Promise.race([loaded, gone]) };
@@ -178,12 +188,12 @@ export function createWelcome(o: { show: Show; focused(w: BrowserWindow): boolea
   return {
     open() {
       const old = now();
-      if (old) { if (old.isMinimized()) old.restore(); if (works) o.show(old, 'front'); return; }
+      if (old) { if (old.isMinimized()) old.restore(); if (works) showPainted(o.show, old, 'front'); return; }
       works = false;
       const w = create('welcome', { ...LIMITS.welcomeSize, useContentSize: true, fullscreenable: false });
       fit(w, LIMITS.welcomeSize);
       const begin = (): void => {
-        load(w, 'welcome').then(() => { works = true; o.show(w, 'front'); }).catch((e: unknown) => { if (!w.isDestroyed()) { o.failed('welcome did not open', e); w.destroy(); } });
+        load(w, 'welcome').then(() => { works = true; showPainted(o.show, w, 'front'); }).catch((e: unknown) => { if (!w.isDestroyed()) { o.failed('welcome did not open', e); w.destroy(); } });
       };
       w.webContents.on('render-process-gone', () => { setImmediate(() => { if (!w.isDestroyed()) w.destroy(); }); });
       w.on('closed', () => { works = false; o.closed(); });
