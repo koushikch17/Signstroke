@@ -2,7 +2,7 @@ import './style.css';
 import { mountReview } from '../../review/index.ts';
 import { root } from '../root.ts';
 
-// The review window's host page. S2 owns this file, S3 owns mountReview.
+// The review window's host page. mountReview is in src/review.
 const api = window.signstroke;
 let unmount: (() => void) | undefined;
 api.on('review:open', ({ id, ...m }) => {

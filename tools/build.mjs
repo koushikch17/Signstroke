@@ -18,7 +18,7 @@ for (const d of await readdir('src/ui', { withFileTypes: true })) {
   await build({ ...web, format: 'esm', entryPoints: [`src/ui/${d.name}/index.ts`], outdir: `dist/ui/${d.name}` });
   await cp(`src/ui/${d.name}/index.html`, `dist/ui/${d.name}/index.html`);
 }
-// A classic worker: MediaPipe does not start in a module worker. S3 adds the file.
+// A classic worker: MediaPipe does not start in a module worker.
 if (existsSync('src/hands/worker.ts')) await build({ ...web, format: 'iife', entryPoints: ['src/hands/worker.ts'], outfile: 'dist/ui/hands-worker.js' });
 else console.log('note: src/hands/worker.ts does not exist yet, so no hands worker was built');
 

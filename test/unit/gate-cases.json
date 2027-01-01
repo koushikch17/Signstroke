@@ -1,5 +1,5 @@
 {
- "about": "Sentences written by Claude, not by Deaf signers, and not real IRIS output. Expected category must be among those returned.",
+ "about": "Invented sentences, written with AI, not by Deaf signers, and not real IRIS output. Expected category must be among those returned.",
  "groups": {
   "trigger": "must open the review; used while tuning",
   "near_miss": "must NOT open the review; used while tuning",

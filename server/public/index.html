@@ -262,12 +262,14 @@ const printLegends = () => {
 };
 
 /* wall state */
-let COLS = 0, ROWS = 0, VIS = 60, cur, vel, pic, goal, lum, glowA, tmp, data, tex, coarse = 1, ratio = Math.min(devicePixelRatio || 1, 1.5);
+let COLS = 0, ROWS = 0, VIS = 60, cur, vel, pic, goal, lum, glowA, tmp, data, tex, coarse = 1, ratio = 1, tier = 0;
+/* the most pixels to draw while the whole wall moves; a wall at rest is always drawn at full sharpness */
+const TIERS = [1.9e6, 1.4e6, 1.05e6];
 const FOV = 32*Math.PI/180;
 let vw = 0, vh = 0;
 const sharpness = d => { const w = Math.round(vw*d), h = Math.round(vh*d); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); } };
 const fit = () => {
-  const b = canvas.getBoundingClientRect(); vw = b.width; vh = b.height; sharpness(ratio);
+  const b = canvas.getBoundingClientRect(); vw = b.width; vh = b.height; ratio = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(TIERS[tier]/(vw*vh))); sharpness(ratio);
   const asp = vw/vh; VIS = asp > 1 ? 62 : asp > .7 ? 84 : 104; VIS = Math.round(VIS*coarse);
   const c = Math.ceil(VIS*Math.max(asp, .46)*1.16) + 6 | 1, r = Math.ceil(VIS*1.24) + 4 | 1;
   if (c === COLS && r === ROWS) return; COLS = c; ROWS = r;
@@ -384,7 +386,7 @@ void main(){
     cr = max(cr, line(a, .0013)*.8*m*smoothstep(-.012, -.004, z)*smoothstep(.052, .042, z)); cr = max(cr, line(b, .0012)*.65*m*smoothstep(-.018, -.012, z)*smoothstep(.040, .024, z)); cr = max(cr, line(r, .0013)*.8*m*smoothstep(-.004, .006, y)*smoothstep(.052, .040, y)*step(-.04, z));
   }
   if (R.x < .036) cr = max(cr, line(R.y - .0605 + 14.*(R.z - .012)*(R.z - .012), .0011)*.6*(1. - smoothstep(.026, .036, R.x)));
-  vec4 l = LM*vec4(P + n*.22, 1.); vec3 s = l.xyz*.5 + .5; float sh = 0.; for (int i = 0; i < 12; i++) { float q = float(i)*2.4 + fract(sin(dot(gl_FragCoord.xy, vec2(12.99, 78.23)))*437.5)*.9, r = sqrt((float(i) + .5)/12.)*.011; sh += texture(S, vec3(s.xy + vec2(cos(q), sin(q))*r, s.z - .004)); } sh = mix(.30, 1., sh/12.);
+  vec4 l = LM*vec4(P + n*.22, 1.); vec3 s = l.xyz*.5 + .5; float sh = 0.; for (int i = 0; i < 8; i++) { float q = float(i)*2.4 + fract(sin(dot(gl_FragCoord.xy, vec2(12.99, 78.23)))*437.5)*.9, r = sqrt((float(i) + .5)/8.)*.011; sh += texture(S, vec3(s.xy + vec2(cos(q), sin(q))*r, s.z - .004)); } sh = mix(.30, 1., sh/8.);
   float d = max(dot(n, L), 0.), wrap = max((dot(n, L) + .35)/1.35, 0.), rim = pow(1. - max(dot(n, v), 0.), 3.), spec = pow(max(dot(n, h), 0.), mix(26., 90., nail))*mix(.10, .55, nail);
   vec3 skin = mix(vec3(.90, .875, .84), vec3(.97, .93, .92), nail)*(1. - .42*cr)*(1. - .45*rimN);
   vec3 c = skin*(d*sh*1.18 + wrap*.10 + .055 + .05*n.y) + spec*sh*(1. - cr);
@@ -409,16 +411,17 @@ const OPEN = [[0,0,0,4,0], [5,7,4,-3], [5,7,4,0], [6,8,4,2], [6,9,5,5]], ILY = [
 const blend = (a, b, t) => a.map((f, i) => f.map((v, j) => v + ((b[i][j] || 0) - v)*t));
 const arm = {on: 0, key: ''};
 /* cx, cy: middle on the wall in keys; tall: height in keys; up: 0 under the wall, 1 all the way out */
-const hands = (cx, cy, tall, {up = 1, open = 0, rest = 0, yaw = 0, roll = 0, nod = 0} = {}) => {
+const hands = (cx, cy, tall, {up = 1, open = 0, rest = 0, yaw = 0, roll = 0, nod = 0, sy = 0, sr = 0} = {}) => {
   if (up < .01) return; const p = blend(blend(ILY, OPEN, open), REST, rest), key = open.toFixed(3) + rest.toFixed(3);
   if (key !== arm.key) { arm.key = key; const h = HAND.pose(p); gl.bindBuffer(gl.ARRAY_BUFFER, armB[0]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, h.v); gl.bindBuffer(gl.ARRAY_BUFFER, armB[1]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, h.nor); }
   const k = Math.min(tall/.246, span/.17), a = -.40 - nod, C = Math.cos, S = Math.sin, m = [(COLS - 1)/2, (ROWS - 1)/2];
   /* turn at the wrist's foot: yaw, then roll, then lean out of the wall */
-  const Y = [C(yaw),0,S(yaw), 0,1,0, -S(yaw),0,C(yaw)], Z = [C(roll),-S(roll),0, S(roll),C(roll),0, 0,0,1], X = [1,0,0, 0,C(a),S(a), 0,-S(a),C(a)];
-  const mm = (p, q) => { const o = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o.push(p[r*3]*q[c] + p[r*3 + 1]*q[3 + c] + p[r*3 + 2]*q[6 + c]); return o; }, R = mm(X, mm(Z, Y)).map(v => v*k), foot = [-.012, -.128, -.037];
-  const at = [cx - m[0] - .006*k, m[1] - cy - .102*k, 0], sink = (1 - up)*-.34*k, dir = [R[1]/k, R[4]/k, R[7]/k];
-  const B = [0, 1, 2].map(i => at[i] - R[i*3]*foot[0] - R[i*3 + 1]*foot[1] - R[i*3 + 2]*foot[2] + dir[i]*sink);
-  Object.assign(arm, {on: 1, A: new Float32Array([R[0],R[3],R[6], R[1],R[4],R[7], R[2],R[5],R[8]]), B, k, mid: [0, 1, 2].map(i => B[i] + R[i*3 + 1]*-.03)});
+  const mm = (p, q) => { const o = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o.push(p[r*3]*q[c] + p[r*3 + 1]*q[3 + c] + p[r*3 + 2]*q[6 + c]); return o; }, foot = [-.012, -.128, -.037];
+  const turned = (y, r) => mm([1,0,0, 0,C(a),S(a), 0,-S(a),C(a)], mm([C(r),-S(r),0, S(r),C(r),0, 0,0,1], [C(y),0,S(y), 0,1,0, -S(y),0,C(y)])).map(v => v*k);
+  const at = [cx - m[0] - .006*k, m[1] - cy - .102*k, 0], sink = (1 - up)*-.34*k;
+  const put = R => [0, 1, 2].map(i => at[i] - R[i*3]*foot[0] - R[i*3 + 1]*foot[1] - R[i*3 + 2]*foot[2] + R[i*3 + 1]/k*sink);
+  const Q = turned(yaw + sy, roll + sr), q = put(Q); Object.assign(arm, {on: 1, A: new Float32Array([Q[0],Q[3],Q[6], Q[1],Q[4],Q[7], Q[2],Q[5],Q[8]]), B: q, k, mid: [0, 1, 2].map(i => q[i] + Q[i*3 + 1]*-.03)});
+  const R = turned(yaw, roll), B = put(R);                 /* the light behind follows the hand, not its small swing */
   /* the keys behind the hand lift a little and let the light out around it */
   const v = HAND.low; for (let i = 0; i < v.length; i += 3) {
     const x = R[0]*v[i] + R[1]*v[i + 1] + R[2]*v[i + 2] + B[0], y = R[3]*v[i] + R[4]*v[i + 1] + R[5]*v[i + 2] + B[1], z = R[6]*v[i] + R[7]*v[i + 1] + R[8]*v[i + 2] + B[2]; if (z < -1) continue;
@@ -434,24 +437,25 @@ const drawShadow = () => {
   gl.uniformMatrix4fv(ud.M, false, lightM); gl.uniformMatrix3fv(ud.A, false, arm.A); gl.uniform3f(ud.B, ...arm.B); gl.bindVertexArray(armV); gl.drawElements(gl.TRIANGLES, HAND.F.length, gl.UNSIGNED_INT, 0);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.bindTexture(gl.TEXTURE_2D, shTex);
 };
-const drawArm = () => {
+const drawArm = (parts = [1, 0]) => {
   if (!arm.on) return; gl.useProgram(armP); gl.disable(gl.CULL_FACE); gl.uniformMatrix4fv(ua.M, false, view); gl.uniformMatrix3fv(ua.A, false, arm.A); gl.uniform3f(ua.B, ...arm.B); gl.uniform3f(ua.eye, ...eye); gl.uniform3f(ua.glow, ...look.glow); gl.uniform1f(ua.dim, look.dim); gl.uniformMatrix4fv(ua.LM, false, lightM); gl.uniform1i(ua.S, 5);
   gl.bindVertexArray(armV); gl.enable(gl.STENCIL_TEST);
   /* first what stands clear of the keys, and mark it so no key edge can show through; then the part the keys may cover */
-  for (const q of [1, 0]) { gl.stencilFunc(q ? gl.ALWAYS : gl.NOTEQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, q ? gl.REPLACE : gl.KEEP); gl.uniform1f(ua.part, q); gl.drawElements(gl.TRIANGLES, HAND.F.length, gl.UNSIGNED_INT, 0); }
+  for (const q of parts) { gl.stencilFunc(q ? gl.ALWAYS : gl.NOTEQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, q ? gl.REPLACE : gl.KEEP); gl.uniform1f(ua.part, q); gl.drawElements(gl.TRIANGLES, HAND.F.length, gl.UNSIGNED_INT, 0); }
   gl.enable(gl.CULL_FACE);
 };
 /* rings that run through the wall */
 let rings = [], rise = 1; const ring = (c, r, power = 1, speed = 46) => { rings.push({c, r, power, speed, t: 0}); if (rings.length > 10) rings.shift(); };
 const pointer = {c: -99, r: -99, p: 0};
+let stir = 0;                                             /* the biggest move of any key in this frame */
 const step = dt => {
   rings.forEach(w => w.t += dt); rings = rings.filter(w => w.t*w.speed < COLS*1.6);
   const K = 460, D = 34, n = COLS*ROWS;
   for (let r = 0, k = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++, k++) {
-    let g = pic[k];
+    let g = pic[k]; const was = cur[k];
     for (const w of rings) { const d = Math.sqrt((c - w.c)*(c - w.c) + (r - w.r)*(r - w.r)), e = d - w.t*w.speed; if (e > -9 && e < 5) g += w.power*3.1*rise*Math.exp(-(e*e)/7)*Math.max(0, 1 - d/(COLS*.8)); }
     const px = c - pointer.c, py = r - pointer.r, q = px*px + py*py; if (q < 90) g -= pointer.p*2*Math.exp(-q/16)*(g > 1 ? 1 : .35);
-    vel[k] = (vel[k] + (g - cur[k])*K*dt)/(1 + D*dt); cur[k] += vel[k]*dt;
+    vel[k] = (vel[k] + (g - cur[k])*K*dt)/(1 + D*dt); cur[k] += vel[k]*dt; const go = Math.abs(cur[k] - was); if (go > stir) stir = go;
     goal[k] += (lum[k] - goal[k])*Math.min(1, dt*30);
   }
   /* soft spill of light on the keys around the picture */
@@ -465,16 +469,41 @@ const nearFlag = () => {
   for (let r = 0, k = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++, k++) if (cur[k] > .18) m[(r >> 2)*w + (c >> 2)] = 1;
   return (c, r) => { const x = c >> 2, y = r >> 2; for (let j = Math.max(0, y - 2); j <= Math.min(h - 1, y + 2); j++) for (let i = Math.max(0, x - 2); i <= Math.min(w - 1, x + 2); i++) if (m[j*w + i]) return 1; return 0; };
 };
-const look = {glow: [.10, .20, 1], dim: 1};
+/* the part of the wall that is on the screen */
+const inView = () => {
+  let a = COLS, b = ROWS, c = 0, d = 0; for (const z of [-1, 7]) for (const [x, y] of [[0, 0], [vw, 0], [0, vh], [vw, vh]]) { const p = cellAt(x, y, z); a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); }
+  a = clamp(Math.floor(a) - 1, 0, COLS - 1); b = clamp(Math.floor(b) - 1, 0, ROWS - 1); return [a, b, clamp(Math.ceil(c) + 2, a + 1, COLS) - a, clamp(Math.ceil(d) + 2, b + 1, ROWS) - b];
+};
+/* a picture of the resting wall */
+const copyP = link(`#version 300 es
+void main(){ gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1)*4. - 1., 0., 1.); }`, `#version 300 es
+precision mediump float; uniform sampler2D C; out vec4 o; void main(){ o = vec4(texelFetch(C, ivec2(gl_FragCoord.xy), 0).rgb, 1.); }`), copyC = gl.getUniformLocation(copyP, 'C'), copyV = gl.createVertexArray();
+let copyT = null, copyS = '', cached = false, quiet = 0, wallKey = '', armKey = '';
+const sharp = () => Math.min(devicePixelRatio || 1, 2);
+const keep = () => {
+  const w = canvas.width, h = canvas.height; gl.activeTexture(gl.TEXTURE6);
+  if (copyS !== w + 'x' + h) { if (copyT) gl.deleteTexture(copyT); copyT = gl.createTexture(); copyS = w + 'x' + h; gl.bindTexture(gl.TEXTURE_2D, copyT); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGB8, w, h); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); }
+  gl.bindTexture(gl.TEXTURE_2D, copyT); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h); cached = true;
+};
+const show = () => { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, copyT); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST); gl.useProgram(copyP); gl.uniform1i(copyC, 6); gl.bindVertexArray(copyV); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); };
 const paint = (cam, keyCell, press = 0, legend = 0, near = false) => {
+  const key = [...cam.map(v => v.toFixed(4)), ...look.glow.map(v => v.toFixed(2)), look.dim.toFixed(2), press.toFixed(2), legend.toFixed(2), vw, vh, COLS, arm.on, ...bigKeys.map(b => b.i + ':' + b.x.toFixed(1) + ':' + b.h.toFixed(2))].join();
+  if (key !== wallKey || stir > .008) { wallKey = key; quiet = 0; } else quiet++; stir = 0;
+  if (quiet < 9) { cached = false; return paintAll(cam, keyCell, press, legend, near); }
+  const a = arm.on ? arm.key + arm.A.join() + arm.B.join() : '', s = canvas.width; sharpness(sharp()); if (s !== canvas.width) cached = false;
+  if (!cached) { paintAll(cam, keyCell, press, legend, near, [0]); keep(); } else if (a === armKey) return; else { camera(...cam); drawShadow(); show(); }
+  armKey = a; if (arm.on) { if (!cached) drawShadow(); gl.enable(gl.DEPTH_TEST); drawArm([1]); gl.disable(gl.STENCIL_TEST); }
+};
+const look = {glow: [.10, .20, 1], dim: 1};
+const paintAll = (cam, keyCell, press = 0, legend = 0, near = false, parts = [1, 0]) => {
   const isNear = nearFlag(); for (let k = 0, n = COLS*ROWS; k < n; k++) { data[k*4] = cur[k]; data[k*4 + 1] = goal[k] > .005 ? Math.min(1, goal[k]*2.2) : 0; data[k*4 + 2] = goal[k] > .005 ? goal[k] : isNear(k % COLS, k/COLS | 0); data[k*4 + 3] = glowA[k]; }
   if (keyCell) data[(keyCell[1]*COLS + keyCell[0])*4] -= press*.34;
   gl.activeTexture(gl.TEXTURE0); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, COLS, ROWS, gl.RGBA, gl.FLOAT, data);
   gl.clearColor(.008, .008, .014, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
-  camera(...cam); drawShadow(); drawBig(); drawArm(); gl.useProgram(prog); gl.uniformMatrix4fv(u.M, false, view); gl.uniform3f(u.eye, ...eye); gl.uniform3f(u.glow, ...look.glow); gl.uniform1f(u.legend, legend); gl.uniform1f(u.dim, look.dim); gl.uniform2i(u.K, ...(keyCell || [-1, -1]));
-  const m = meshes[near ? HIGH : LOW], gx = near ? Math.min(COLS, 41) : COLS, gy = near ? Math.min(ROWS, 31) : ROWS;
-  gl.uniform4i(u.G, (COLS - gx) >> 1, (ROWS - gy) >> 1, gx, gy);
-  gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, gx*gy);
+  camera(...cam); drawShadow(); drawBig(); drawArm(parts); gl.useProgram(prog); gl.uniformMatrix4fv(u.M, false, view); gl.uniform3f(u.eye, ...eye); gl.uniform3f(u.glow, ...look.glow); gl.uniform1f(u.legend, legend); gl.uniform1f(u.dim, look.dim); gl.uniform2i(u.K, ...(keyCell || [-1, -1]));
+  const m = meshes[near ? HIGH : LOW], box = near ? [(COLS - Math.min(COLS, 41)) >> 1, (ROWS - Math.min(ROWS, 31)) >> 1, Math.min(COLS, 41), Math.min(ROWS, 31)] : inView();
+  gl.uniform4i(u.G, ...box);
+  gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, box[2]*box[3]);
   gl.disable(gl.STENCIL_TEST);
 };
 
@@ -564,10 +593,10 @@ const pop = t => t <= 0 ? 0 : 1 - Math.exp(-t*9)*Math.cos(t*17);          /* a k
 const place = (z, fx = .5, fy = .5) => { camera(...calmShot()); return cellAt(z.left + (z.right - z.left)*fx, z.top + z.h*fy, 3); };
 const rowsIn = z => { const a = cellAt(z.left, z.top, 3), b = cellAt(z.left, z.bottom, 3); return b[1] - a[1]; };
 const heroBox = z => ({...z, bottom: z.bottom - z.h*.09});          /* room for the keys' own depth */
-let wordAt = 0, wordT = 0;
+let wordAt = 0, wordT = 0, lull = 0, rounds = 0;      /* lull: 0 moving, 1 at rest */
 const pickWord = () => { const b = scene.getBoundingClientRect(), n = 5, i = clamp(Math.floor(clamp(-b.top/(b.height - innerHeight))*n), 0, n - 1); if (i !== wordAt) { wordAt = i; wordT = 0; all('.lines>div').forEach((d, k) => d.classList.toggle('on', k === i)); } return scene.querySelectorAll('[data-word]')[i].dataset.word; };
 const compose = () => {
-  const k = scene.dataset.scene, z = zone(); clear(); if (!z || z.bottom < 0 || z.top > vh) return;
+  const k = scene.dataset.scene, z = zone(); clear(); lull = k === 'hero' ? (rounds > 1 && !typed ? clamp((T - HAND0 - 1.7)/1.3) : 0) : clamp((T - 7)/1.3); if (!z || z.bottom < 0 || z.top > vh) return;
   const [cx, cy] = place(z), tall = rowsIn(z)*.86; span = (cellAt(z.right, z.top + z.h/2, 3)[0] - cellAt(z.left, z.top + z.h/2, 3)[0])*.92;
   if (k === 'hero') {
     if (typed && now - typedAt < 2.6) { const n = wide() ? 8 : 5, l = typed.match(new RegExp('.{1,' + n + '}', 'g')), late = l.join('').length - 1; layKeys(l, heroBox(z), 5, i => i < late ? 1 : pop(now - typedAt)); return; }
@@ -575,17 +604,17 @@ const compose = () => {
     if (still) { type(99); return hands(cx, cy + tall*.025, tall*1.02, {yaw: -.12}); }
     const [kx, ky] = mid();
     cue(.92, 'a', () => ring(kx, ky, 1.5)); cue(1.12, 'b', () => ring(kx, ky, 1.9));
-    const t = T - HAND0, out = ease(clamp((T - WORD0 + .55)/.5));
-    if (t > -.3 && out < 1) { cue(HAND0 - .1, 'h' + loops, () => ring(cx, cy + tall*.4, 1.3, 40)); const g = pop(clamp((t + .25)/1.1)*1.1*.8), s = clamp((t - 1.7)/.5);
-      hands(cx, cy + tall*.025, tall*1.02, {up: Math.min(1.03, g)*(1 - out), open: 1 - ease(clamp((t - .75)/.55)), yaw: -.12 + Math.sin(Math.max(0, t - 1.3)*2.6)*.17*s, roll: Math.sin(Math.max(0, t - 1.3)*2.6)*.05*s}); }
+    const t = T - HAND0, out = ease(clamp((T - WORD0 + .55)/.5)); if (lull === 1) { T = HAND0 + 3; type(99); return hands(cx, cy + tall*.025, tall*1.02, {yaw: -.12}); }
+    if (t > -.3 && out < 1) { cue(HAND0 - .1, 'h' + loops, () => ring(cx, cy + tall*.4, 1.3, 40)); const g = pop(clamp((t + .25)/1.1)*1.1*.8), s = clamp((t - 1.7)/.5)*(1 - lull);
+      hands(cx, cy + tall*.025, tall*1.02, {up: Math.min(1.03, g)*(1 - out), open: 1 - ease(clamp((t - .75)/.55)), yaw: -.12, sy: Math.sin(Math.max(0, t - 1.3)*2.6)*.17*s, sr: Math.sin(Math.max(0, t - 1.3)*2.6)*.05*s}); }
     type(Math.floor(Math.max(0, T - WORD0)/TAP*SAY.length/10));
     if (T > WORD0) { const down = 1 - clamp((T - LOOP + .35)/.3); layKeys(LINES, heroBox(z), 5, i => pop(T - WORD0 - i*TAP)*down); cue(WORD0, 'w' + loops, () => ring(cx, cy, .7, 60)); }
-    if (T > LOOP) { T = HAND0 - .3; loops++; }
+    if (T > LOOP) { T = HAND0 - .3; loops++; rounds++; }
   } else if (k === 'check') {
-    const q = still ? 0 : Math.sin(T*2); hands(cx, cy, Math.min(tall*.92, 54), {up: still ? 1 : ease(clamp(T*1.6)), yaw: -.12 + q*.16, roll: q*.04});
+    const q = still ? 0 : Math.sin(T*2)*(1 - lull); hands(cx, cy, Math.min(tall*.92, 54), {up: still ? 1 : ease(clamp(T*1.6)), yaw: -.12, sy: q*.16, sr: q*.04});
   } else if (k === 'word') { const w = pickWord(); layKeys([w], z, 5, i => still ? 1 : pop(Math.min(T, wordT) - i*.06)); }
   else if (k === 'enter') layKeys(['\n'], z, 7, () => still ? 1 : pop(T));
-  else if (k === 'get') { const q = still ? 0 : Math.sin(T*1.7); hands(cx - (wide() ? 2 : 0), cy - (wide() ? 0 : tall*.05), tall*(wide() ? .94 : .84), {up: still ? 1 : ease(clamp(T*1.6)), open: 0, yaw: q*.12, roll: q*.10}); }
+  else if (k === 'get') { const q = still ? 0 : Math.sin(T*1.7)*(1 - lull); hands(cx - (wide() ? 2 : 0), cy - (wide() ? 0 : tall*.05), tall*(wide() ? .94 : .84), {up: still ? 1 : ease(clamp(T*1.6)), open: 0, sy: q*.12, sr: q*.10}); }
 };
 /* scenes that come to rest are drawn once at full sharpness, then left alone */
 const RESTS = ['word', 'enter', 'know'];
@@ -593,7 +622,7 @@ let restKey = '', restFor = 0, asleep = false;
 const calmShot = () => [FAR()*1.02, 0, 0, -.04, .27];
 const near = [5.0, 0, 0, -.34, .62];
 const shot = () => {
-  const F = FAR(), k = scene.dataset.scene, sway = still || RESTS.includes(k) ? 0 : Math.sin(now*.35)*.05;
+  const F = FAR(), k = scene.dataset.scene, sway = 0;
   const far = [F*1.02, 0, 0, -.04 + sway + tiltX, .27 + tiltY];
   rise = 1; if (still || !intro) return far;
   const t = ease(clamp((T - 1.05)/1.65)); if (T > 3) intro = false; rise = .05 + .95*t*t; /* close up, a small shiver is enough */
@@ -604,12 +633,12 @@ const pressing = () => still ? 0 : (T > .5 && T < .66) || (T > .86 && T < 1.02) 
 let press = 0;
 const frame = dt => {
   const s = pickScene();
-  if (s !== scene) { scene = s; T = s.dataset.scene === 'hero' && !intro ? HAND0 - .3 : 0; if (s.dataset.scene === 'hero') loops++; if (!still && !intro) ring(mid()[0], mid()[1], .7, 80); }
+  if (s !== scene) { scene = s; T = s.dataset.scene === 'hero' && !intro ? HAND0 - .3 : 0; rounds = 0; lull = 0; if (s.dataset.scene === 'hero') loops++; if (!still && !intro) ring(mid()[0], mid()[1], .7, 80); }
   T += dt; now += dt; wordT += dt;
   const z0 = zone(), key = scene.dataset.scene + wordAt + (z0 ? Math.round(z0.top) : '') + vw + '|' + vh + '|' + aimX.toFixed(3) + aimY.toFixed(3);
-  if (key !== restKey || !RESTS.includes(scene.dataset.scene)) { restKey = key; restFor = 0; asleep = false; } else restFor += dt;
+  if (key !== restKey || !(RESTS.includes(scene.dataset.scene) || lull === 1)) { restKey = key; restFor = 0; asleep = false; } else restFor += dt;
   if (asleep) return; const rest = restFor > .9 && Math.min(T, wordT) > 1.5 && !rings.length;
-  sharpness(rest ? Math.min(devicePixelRatio || 1, 2.5) : ratio); if (rest) { asleep = true; pointer.p = 0; }
+  sharpness(rest || quiet > 8 ? sharp() : ratio); if (rest) { asleep = true; pointer.p = 0; }
   const k = scene.dataset.scene, G = k === 'check' || k === 'word' ? RED : BLUE, q = still ? 1 : Math.min(1, dt*6);
   look.glow = look.glow.map((v, i) => mix(v, G[i], q)); look.dim = mix(look.dim, k === 'know' ? .55 : 1, q);
   tiltX = mix(tiltX, aimX, Math.min(1, dt*4)); tiltY = mix(tiltY, aimY, Math.min(1, dt*4));
@@ -619,34 +648,40 @@ const frame = dt => {
   const c = shot(), isNear = c[0] < 26;
   paint(c, intro && !still && c[0] < 60 ? mid() : null, press, clamp((46 - c[0])/26), isNear);
 };
-const settle = () => { rings = []; sharpness(Math.min(devicePixelRatio || 1, 2.5)); for (let i = 0; i < 70; i++) { compose(); step(.03); } look.glow = ['check', 'word'].includes(scene.dataset.scene) ? RED : BLUE; };
+const settle = () => { rings = []; sharpness(sharp()); quiet = 0; cached = false; for (let i = 0; i < 70; i++) { compose(); step(.03); } look.glow = ['check', 'word'].includes(scene.dataset.scene) ? RED : BLUE; };
 const stillFrame = () => { const s = pickScene(); if (s !== scene) scene = s; intro = false; look.dim = scene.dataset.scene === 'know' ? .55 : 1; press = 0; compose(); settle(); paint(shot(), null, 0, 0, false); };
-/* if the computer struggles, draw fewer pixels, but only while that really helps, and never less than one per screen pixel */
-let last = 0, raf = 0, took = [], before = 0, tuned = false, blocky = false;
+/* Keep it smooth: watch the real frame times and draw less as soon as they slip. If even the lightest picture is too slow, show a still one. */
+let last = 0, raf = 0, took = [], skip = 8, half = false, forced = false;
+const lighter = n => { tier = Math.min(TIERS.length - 1, tier + n); fit(); took = []; skip = 8; };
 const tune = ms => {
-  if (tuned || asleep || ms > 250) return; took.push(ms); if (took.length < 45) return;
-  const m = took.sort((a, b) => a - b)[22]; took = [];
-  if (before && m > before*.88) { ratio = Math.min(devicePixelRatio || 1, 1.5); before = 0; tuned = true; if (m > 34 && !blocky) { blocky = true; coarse = .85; } fit(); }
-  else if (m > 21 && ratio > 1) { before = m; ratio = Math.max(1, ratio*.8); }
-  else { tuned = m < 21 || ratio <= 1; if (m > 34 && !blocky) { blocky = true; coarse = .85; fit(); } if (m > 90) setStill(true); }
+  if (asleep || cached || ms > 400) return; if (skip > 0) { skip--; return; } took.push(ms); if (took.length < 20) return;
+  const m = took.sort((a, b) => a - b)[13]; took = [];
+  if (tier < TIERS.length - 1) { if (m > 22) lighter(m > 42 ? 2 : 1); }
+  else if (!half) half = m > 22; else if (m > 95 && !forced) setStill(true);
+};
+/* before anything moves: how long does one picture take here? */
+const trial = () => {
+  const px = new Uint8Array(4), one = () => { const t = performance.now(); paint(calmShot(), null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };
+  one(); let m = Math.min(one(), one()); while (m > 11 && tier < TIERS.length - 1) { tier++; fit(); one(); m = Math.min(one(), one()); } return m;
 };
 const tick = n => {
-  raf = requestAnimationFrame(tick); const real = n - last, dt = Math.min(.05, real/1000 || .016); last = n;
-  if (T > 1.5 || !intro) tune(real); frame(dt);
+  raf = requestAnimationFrame(tick); const real = n - last; if (half && real < 30) return; const dt = Math.min(.05, real/1000 || .016); last = n;
+  tune(real); frame(dt);
 };
 const setStill = v => { still = v; $('pause').textContent = v ? 'Play motion' : 'Pause motion'; cancelAnimationFrame(raf); if (v) stillFrame(); else { last = performance.now(); if (scene.dataset.scene === 'hero') T = HAND0 - .3; raf = requestAnimationFrame(tick); } };
-$('pause').onclick = () => { tuned = true; setStill(!still); };
+$('pause').onclick = () => { forced = true; rounds = 0; lull = 0; asleep = false; skip = 8; took = []; setStill(!still); };
 let sq = 0; addEventListener('scroll', () => { if (still && !sq) sq = requestAnimationFrame(() => { sq = 0; if (still) stillFrame(); }); }, {passive: true});
 let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { fit(); if (still) stillFrame(); }, 120); });
 addEventListener('pointermove', e => { if (still || !basis) return; const [c, r] = cellAt(e.clientX, e.clientY); pointer.c = c; pointer.r = r; pointer.p = 1; aimX = RESTS.includes(scene.dataset.scene) ? 0 : (e.clientX/vw - .5)*.16; aimY = RESTS.includes(scene.dataset.scene) ? 0 : (e.clientY/vh - .5)*.10; asleep = false; restFor = 0; }, {passive: true});
-addEventListener('pointerdown', e => { if (still || !basis || intro || e.target.closest('a,button')) return; ring(...cellAt(e.clientX, e.clientY), 1.2); });
+addEventListener('pointerdown', e => { if (still || !basis || intro || e.target.closest('a,button')) return; ring(...cellAt(e.clientX, e.clientY), 1.2); asleep = false; restFor = 0; if (lull === 1) { rounds = 0; lull = 0; T = scene.dataset.scene === 'hero' ? HAND0 - .3 : .6; loops++; } });
 /* type anything on the first screen and the wall types it */
-addEventListener('keydown', e => { if (e.key.length !== 1 || e.key === ' ' || e.ctrlKey || e.metaKey || e.altKey || intro || !scene || scene.dataset.scene !== 'hero') return; typed = (now - typedAt < 2.6 ? typed : '') + e.key.toUpperCase(); typed = typed.replace(/[^A-Z0-9.!?]/g, '').slice(-15); typedAt = now; if (still) stillFrame(); else { T = HAND0 - .3; loops++; } });
+addEventListener('keydown', e => { if (e.key.length !== 1 || e.key === ' ' || e.ctrlKey || e.metaKey || e.altKey || intro || !scene || scene.dataset.scene !== 'hero') return; typed = (now - typedAt < 2.6 ? typed : '') + e.key.toUpperCase(); typed = typed.replace(/[^A-Z0-9.!?]/g, '').slice(-15); typedAt = now; if (still) stillFrame(); else { T = HAND0 - .3; loops++; rounds = 0; lull = 0; asleep = false; restFor = 0; } });
 const start = async () => {
   await Promise.all([document.fonts.load('850 40px Anybody'), document.fonts.load('600 40px Anybody')]).catch(() => {});
   fit(); printLegends(); printBig(); scene = pickScene(); if (scene.dataset.scene !== 'hero') intro = false;
   /*TEST*/
-  if (still) setStill(true); else raf = requestAnimationFrame(tick);
+  if (!still && trial() > 110) still = true;
+  if (still) { document.body.classList.remove('first'); setStill(true); } else { last = performance.now(); raf = requestAnimationFrame(tick); }
 };
 start();
 if (!still && scrollY < 50) document.body.classList.add('first');

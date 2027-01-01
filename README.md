@@ -8,7 +8,7 @@
 
 Double-press the Windows key, sign in ASL, and the English is typed where your cursor is.
 
-[**Website and download**](https://signstroke-theta.vercel.app) · [**Releases**](https://github.com/koushikch17/Signstroke/releases/latest) · [**Try it in two minutes**](#try-it-in-two-minutes) · [**How it works**](#how-it-works)
+[**Website and download**](https://signstroke-theta.vercel.app) · [**Releases**](https://github.com/koushikch17/Signstroke/releases/latest) · [**Try it in two minutes**](#try-it-in-two-minutes) · [**How it works**](#how-it-works) · [**The story**](#the-story)
 
 Made for the Sign-Speak IRIS 5 Hackathon, December 2026
 
@@ -28,7 +28,7 @@ The part we care about most is what happens before it types. **A translation can
 |---|---|
 | **Who it is for** | Deaf and hard of hearing adults who sign ASL and write to people in English on a Windows PC |
 | **The problem** | ASL is [its own language, with its own grammar](https://www.nidcd.nih.gov/health/american-sign-language). Computers ask for typing or speech, so a signer has to leave their language to send a message |
-| **What we built** | A Windows app, a small server that keeps the API keys safe, and a website. All of it is new, made during the hackathon |
+| **What we built** | A Windows app, a small server that keeps the API keys safe, and a website. Our code and design are new, made during the hackathon. The libraries, models, fonts and 3D hand we built on are [credited below](#licences-and-credits) |
 | **What it runs on** | The Sign-Speak API with `iris.5.glance`. Every translation is IRIS 5 |
 
 ## Why it stands out
@@ -39,7 +39,7 @@ The part we care about most is what happens before it types. **A translation can
 
 **3. It knows when to stop and ask.** The check runs on your PC and looks at three things: what the message is about, whether part of the signing was missed, and how sure IRIS 5 is. Ordinary messages are not held up.
 
-**4. It never sends for you.** Signstroke types and stops. It never presses Enter. If you moved to another window while it was translating, it types nothing.
+**4. It never sends for you.** Signstroke types and stops. It never presses Enter. If you moved to another window while it was translating, it types nothing. It cannot notice a changed tab or chat inside the same window, so stay where you are.
 
 **5. It tells you the truth.** The consent screen says plainly where your video goes. This page says what does not work yet.
 
@@ -139,11 +139,49 @@ We use more than the text. The **confidence** helps decide whether to open the r
 
 | Criterion | Where to look |
 |---|---|
-| **Impact on the Deaf community, 30%** | Sign where others type or talk, in the apps you already use, and stay in charge of what goes out in your name. No Deaf signer has tested it yet, and [that is our next step](#what-comes-next) |
+| **Impact on the Deaf community, 30%** | A signer can answer a work chat, an email or a form in ASL, in the app they already use, and check their own signing before a serious message goes out in their name. No Deaf signer has tested it yet, and [that is our next step](#what-comes-next) |
 | **Technical implementation, 25%** | A working installer, IRIS 5 behind our own server, hand tracking on the PC, and hundreds of automated checks. [What was tested](docs/TESTING.md#what-was-tested) says what was real and what was a stand-in |
 | **Innovation, 20%** | A sign language model used as a keyboard, with a review that shows you your own signing instead of asking you to trust the text |
 | **Accessibility and experience, 15%** | Nothing depends on sound. The review and welcome screens work by keyboard. Half speed, replay, plain words, less motion when Windows asks for it, and a second shortcut |
-| **Demonstration, 10%** | The video, the [website](https://signstroke-theta.vercel.app) and the [two-minute guide](#try-it-in-two-minutes) |
+| **Demonstration, 10%** | The [website](https://signstroke-theta.vercel.app) and the [two-minute guide](#try-it-in-two-minutes) |
+
+## The story
+
+### Inspiration
+
+Voice dictation lets hearing people talk into any text box. It does nothing for someone whose language is ASL. We asked a simple question: what if signing worked everywhere typing does?
+
+### How we built it
+
+| Layer | Built with |
+|---|---|
+| Desktop app | Electron and TypeScript, with no interface framework |
+| Shortcut and typing | C# and the Windows API |
+| Translation | Sign-Speak API, `iris.5.glance` |
+| Finding and cutting out the hands | MediaPipe hand landmarks and body segmentation, on the PC |
+| Server | Node.js on Vercel, with no database and no outside packages |
+| Website | One HTML page with our own WebGL wall of keys |
+
+We started with the riskiest parts: can an app hear a double press of the Windows key, and can it type into another app without losing letters? Then we built the app, the review and the server side by side on shared types, and joined them.
+
+### Challenges we ran into
+
+- **Notepad lost letters.** At first, only 524 of 660 characters arrived. We changed how text goes into simple text boxes, and then all 660 arrived, four times out of four.
+- **Hands cross faces.** We show real hands but not the face behind them. We combine hand points, a skin mask and a face mask for every moment, and we still list what it gets wrong.
+- **IRIS 5 can be wrong and sure.** A score alone is not enough, so we added word rules and a check for missed signing. It still is not perfect, and we say so.
+- **Our own mistakes.** In version 0.1.0, a recording that ran into the time limit could be typed without a review. In 0.1.1, a click made too early could press **Type it** before the review could be read. Both are fixed, and each fix has a test.
+
+### What we are proud of
+
+- The whole path works: from a key press, through a webcam and IRIS 5, to English in Notepad.
+- The review: signers see their own hands again before the English goes out in their name.
+- We publish our failures next to our results, in [docs/TESTING.md](docs/TESTING.md).
+
+### What we learned
+
+- The same signing can come back right once and wrong the next time. A person has to stay in charge.
+- The hardest question is not "can we translate it?" but "when should we stop and ask?"
+- We can test buttons, timing and typing. Only Deaf signers can tell us whether this is good, so they come first in our plan.
 
 ## Privacy
 
@@ -203,6 +241,10 @@ These are plans, not promises.
 1. **First:** a paid Deaf co-lead, then a paid test round with Deaf signers. We go on only if no high-risk message in the test set is typed without a review.
 2. **Then:** written terms from Sign-Speak, a legal look at consent for video, and a signed installer.
 3. **Later:** a shorter wait, a small beta, the Microsoft Store and the Mac.
+
+## Who made it
+
+Signstroke is a solo project by Koushik, [@koushikch17](https://github.com/koushikch17). Where this page says "we", it means the project.
 
 ## Licences and credits
 
