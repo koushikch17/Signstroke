@@ -81,7 +81,7 @@ func word(_ app: NSRunningApplication) -> String {
   return one.isEmpty ? "unknown" : one
 }
 
-struct Target { let pid: pid_t; let window: AXUIElement?; var field: AXUIElement?; let number: Int; let app: String }
+struct Target { let pid: pid_t; var window: AXUIElement?; var field: AXUIElement?; let number: Int; let app: String }
 
 // ---------- The helper. Everything in Keys is used on the queue "work" only, except tap and checking ----------
 
@@ -129,10 +129,19 @@ final class Keys {
       work.asyncAfter(deadline: .now() + .milliseconds(ms)) {
         guard mineId == id, rec || busy, let t = target, front()?.processIdentifier == t.pid else { return }
         if let f = t.field, refuse(f) != "blocked" { return } // known already
-        let ax = AXUIElementCreateApplication(t.pid)
-        if same(element(ax, kAXFocusedWindowAttribute), t.window), let f = element(ax, kAXFocusedUIElementAttribute) { target?.field = f }
+        learn(mayName: ms <= 2500)
       }
     }
+  }
+  /// Asks for the field of the window he started in. Safari can hide its window as well at first: then the one in front soon after the start is his (mayName). Later it could be another one.
+  static func learn(mayName: Bool) {
+    guard let t = target, front()?.processIdentifier == t.pid else { return }
+    let ax = AXUIElementCreateApplication(t.pid), window = element(ax, kAXFocusedWindowAttribute)
+    if t.window == nil, mayName, let w = window {
+      target?.window = w
+      if let i = windows.firstIndex(where: { $0.number == t.number }) { windows[i].window = w }
+    } else if !same(window, t.window) { return }
+    if let f = element(ax, kAXFocusedUIElementAttribute) { target?.field = f }
   }
 
   // ----- the shortcut. The times are those of keys.cs -----
@@ -191,6 +200,7 @@ final class Keys {
   static func ended(_ why: String) -> String { return given < 0 ? why : "partial:\(given)" } // why is only true while nothing was sent
   static func insert(_ n: Int, _ text: String, back: Bool) -> String {
     guard n == id else { return "stale" }
+    if target?.field == nil { learn(mayName: false) }        // one last time. What the field is, is checked below as always
     guard let t = target, let app = NSRunningApplication(processIdentifier: t.pid), !app.isTerminated else { return "gone" }
     if let w = t.window, ask(w, kAXRoleAttribute).error == .invalidUIElement { return "gone" }
     guard AXIsProcessTrusted() else { note("no Accessibility permission, so nothing was typed"); return "blocked" } // without it the keys would vanish and nobody would know
