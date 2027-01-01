@@ -1,6 +1,6 @@
 import type { Assets, Trigger } from './types.ts';
 // Every shared number. The two bars are guesses, not measured.
-const DEFAULT_TRIGGER: Trigger = 'win'; // S1 changes this to 'space' if the key proof fails
+const DEFAULT_TRIGGER: Trigger = 'win'; // or 'space'
 export const LIMITS = {
   defaultTrigger: DEFAULT_TRIGGER,
   minSec: 0.5, maxSec: 25, warnSec: 20, recordStopBytes: 3_600_000, maxUploadBytes: 4_200_000,

@@ -365,7 +365,7 @@ const PARTS: Record<string, () => Promise<void>> = {
   /** After an update, or from the Start menu: consent is there already. Without a window it looked as if nothing had opened. */
   async 'start-again'() {
     await boot({ byPerson: true }); await until('welcome', () => running.window('welcome')?.isVisible()); const ready = `(() => { const r = document.querySelector('.ready'); return r.hidden ? '' : r.textContent; })()`;
-    await until('ready', async () => await js('welcome', ready) !== ''); check('started by a person: the window opens, in front, and says ready', fronted.join() === 'welcome' && await js('welcome', ready) === WORDS.welcome.readyHeading + WORDS.welcome.ready('win'));
+    await until('ready', async () => await js('welcome', ready) !== ''); check('started by a person: the window opens, in front, and says ready', fronted.join() === 'welcome' && await js('welcome', ready) === WORDS.welcome.readyHeading + WORDS.welcome.ready('win') + WORDS.welcome.macSteps.join(''), { fronted, text: await js('welcome', ready) });
     running.window('welcome')?.close(); await until('welcome to close', () => running.window('welcome') === null); check('closed: nothing is said again', told.length === 0); await sign(); await pillSays('and the app works', SENT, ['check_last']); typed();
   },
   async basics() {

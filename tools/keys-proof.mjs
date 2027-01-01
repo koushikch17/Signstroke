@@ -1,11 +1,11 @@
 // The key test. A person runs it: npm.cmd run proof      Some steps only: npm.cmd run proof -- "--only=1,2,6"
-// It saves pass or fail for each step in status/keys-proof.json. It types only invented text.
+// It saves pass or fail for each step in keys-proof.json. It types only invented text.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { resolve } from 'node:path';
 
-const HELPER = resolve('native/bin/keys.exe'), RESULT = resolve('status/keys-proof.json');
+const HELPER = resolve('native/bin/keys.exe'), RESULT = resolve('keys-proof.json');
 const LINE = 'Call me at 5. “Café” 👋 it’s OK. ', TEXT = LINE.repeat(20);
 const picked = process.argv.slice(2).join(' ').match(/\d+/g)?.map(Number); // PowerShell may split 1,2,6 into three arguments
 const sleep = ms => new Promise(r => setTimeout(r, ms));

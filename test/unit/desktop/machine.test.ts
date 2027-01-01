@@ -6,7 +6,7 @@ import type { CaptureFacts, Clip, Decision, InsertResult, Settings, Translation,
 import { WORDS } from '../../../contracts/words.ts';
 import { initial, menu, step, type Ctx, type Deps, type Effect, type MachineEvent, type TimerName } from '../../../src/main/machine.ts';
 
-// Every row of the table in the plan, section 6B, by name: "state | event".
+// Every state and event, by name: "state | event".
 type Loose = MachineEvent extends infer E ? E extends unknown ? Omit<E, 'now'> : never : never;
 const freeze = <T>(v: T): T => {
   if (typeof v === 'object' && v !== null && !ArrayBuffer.isView(v) && !Object.isFrozen(v)) { Object.freeze(v); Object.values(v).forEach(freeze); }

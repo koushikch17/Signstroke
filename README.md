@@ -1,51 +1,103 @@
+<div align="center">
+
+<img src="docs/images/icon.png" width="112" alt="Signstroke icon: a white hand signing I love you, bursting out of a blue key">
+
 # Signstroke
 
-**Sign in ASL, and the English is typed where your cursor is.** Signstroke is a Windows app for people who sign. Double-press the Windows key, sign to your camera, and the text goes into the app you were using. A message that our rules flag as serious, private or doubtful is not typed: it opens a review first, with your real hands from the video and the full English.
+**Your hands are the keyboard.**
 
-Made for the Sign-Speak hackathon, December 2026. Translation by Sign-Speak's IRIS 5.
+Double-press the Windows key, sign in ASL, and the English is typed where your cursor is.
 
-**Not for emergencies or for talking with police.** Signstroke never contacts anyone. Adults only.
+[**Website and download**](https://signstroke-theta.vercel.app) · [**Releases**](https://github.com/koushikch17/Signstroke/releases/latest) · [**Try it in two minutes**](#try-it-in-two-minutes) · [**How it works**](#how-it-works) · [**The story**](#the-story)
 
-**Website:** [signstroke-theta.vercel.app](https://signstroke-theta.vercel.app)
+Made for the Sign-Speak IRIS 5 Hackathon, December 2026
+
+</div>
+
+![The Signstroke website: a hand signing "I love you" rises out of a wall of keyboard keys, above the words "Your hands are the keyboard."](docs/images/website.jpg)
 
 <!-- TO FILL: video link -->
 
+## What it is
+
+In many apps, hearing people can talk instead of type. Signstroke brings that to ASL. It is a small Windows app that waits near the clock. You put your cursor in a chat, an email or a document, double-press the Windows key and sign to your webcam. Sign-Speak's IRIS 5 translates, and Signstroke types the English for you.
+
+The part we care about most is what happens before it types. **A translation can be wrong, and it is your name on the message.** So when a message looks serious or private, or IRIS 5 is not sure, Signstroke stops. It shows you your own hands from the video next to the English, and types nothing until you say so.
+
+| | |
+|---|---|
+| **Who it is for** | Deaf and hard of hearing adults who sign ASL and write to people in English on a Windows PC |
+| **The problem** | ASL is [its own language, with its own grammar](https://www.nidcd.nih.gov/health/american-sign-language). Computers ask for typing or speech, so a signer has to leave their language to send a message |
+| **What we built** | A Windows app, a small server that keeps the API keys safe, and a website. Our code and design are new, made during the hackathon. The libraries, models, fonts and 3D hand we built on are [credited below](#licences-and-credits) |
+| **What it runs on** | The Sign-Speak API with `iris.5.glance`. Every translation is IRIS 5 |
+
+## Why it stands out
+
+**1. It works in the apps people already use.** There is no new chat app to join and no page to copy text out of. The English goes to your cursor. We tested Notepad and plain text boxes in Chrome.
+
+**2. The signer has the last word.** The review shows your real hands, cut from your video on your own PC, with the English for that moment. You check a translation against your own signing, not against a transcript. You can change the text, sign again or throw it away.
+
+**3. It knows when to stop and ask.** The check runs on your PC and looks at three things: what the message is about, whether part of the signing was missed, and how sure IRIS 5 is. Ordinary messages are not held up.
+
+**4. It never sends for you.** Signstroke types and stops. It never presses Enter. If you moved to another window while it was translating, it types nothing. It cannot notice a changed tab or chat inside the same window, so stay where you are.
+
+**5. It tells you the truth.** The consent screen says plainly where your video goes. This page says what does not work yet.
+
+## See it
+
+### The check before it types
+
+![The review window: a signing hand cut out of the video on the left, and on the right the full English "I'll show you around!" with the buttons Discard, Sign again, Edit and Type it](docs/images/app-review.jpg)
+
+<sub>The real review screen, run with a public domain [US National Park Service film in ASL](https://archive.org/details/nps-video-agfo-american-sign-language-agate-fossil-beds---visitor-center-tour). The sentence is the film's own caption and the low score was set by us, so this is not an IRIS 5 result. In a fast clip like this one, parts of the hands are missing in some moments. The Park Service has no part in this project.</sub>
+
+### The welcome screen: consent first, in plain words
+
+![The welcome window: what happens to your video, the buttons I agree and Not now, a practice box, and the choice of shortcut](docs/images/app-welcome.jpg)
+
+### The website
+
+| When it matters, you check first | What makes it wait |
+|---|---|
+| ![Website section: a hand glowing red next to an example of the check, with the buttons Type it, Sign again and Discard](docs/images/website-check.jpg) | ![Website section: red keyboard keys spell URGENT, above the words Urgent or important](docs/images/website-urgent.jpg) |
+
 ## Try it in two minutes
 
-You need 64-bit Windows and an internet connection. We tested on one Windows 11 laptop. You also need a webcam.
+You need 64-bit Windows, a webcam and an internet connection.
 
-1. Download `Signstroke-Setup-0.1.1.exe` from [Releases](https://github.com/koushikch17/Signstroke/releases). There is also a zip that runs without installing.
-2. Check the file. In PowerShell, in your download folder:
+1. **Download** the installer (`Signstroke-Setup-….exe`) from the [website](https://signstroke-theta.vercel.app) or from [Releases](https://github.com/koushikch17/Signstroke/releases/latest).
+2. **Open it.** Windows will probably warn you. [Here is why, and what to press](#why-windows-warns-you).
+3. **Agree.** Read the consent text on the welcome screen and press **I agree**.
+4. **Sign.** Click in Notepad and double-press **Windows**. When the bar says **Sign now**, sign. Press **Windows** once to stop.
+5. **Wait.** The English comes after about 8 to 30 seconds. Stay in the same window.
 
-   ```powershell
-   Get-FileHash .\Signstroke-Setup-0.1.1.exe
-   ```
-
-   The result must match the line in `SHA256SUMS.txt` on the same page. Capital letters do not matter.
-3. Run it. Windows will probably warn you, see below.
-4. On the welcome screen, read the consent text and press **I agree**. The screen then says that Signstroke is ready. You can close it: the app keeps running near the clock. To see it again, start Signstroke from the Start menu, or use the tray icon, then **Open Signstroke**. Open Notepad, click in it, and double-press the **Windows** key. Sign when it says **Sign now**, then press **Windows** once. The bar shows how to stop, and your own camera picture like a mirror.
-
-This copy has no sample films. The welcome screen says so. We made some with Sign-Speak's computer-made signer for our tests, and we asked Sign-Speak whether they may be public.
+To see the review, sign something private or urgent, such as "Please keep this private."
 
 | To do this | Do this |
 |---|---|
 | Start | Double-press **Windows**, or **Ctrl+Alt+S**, or the tray menu |
-| Stop | Press **Windows** once, or put your hands down and wait. It stops by itself after 25 seconds, and the last 5 are counted down |
-| Cancel | **Esc** while you record. While it translates: **Cancel** on the bar or in the tray |
-| Use Space instead of Windows | Tray menu, **Shortcut** |
+| Stop | Press **Windows** once, or put your hands down and wait. It stops by itself after 25 seconds |
+| Cancel | **Esc** while you record. **Cancel** on the bar while it translates |
+| Use Space instead | Tray menu, **Shortcut** |
+| Open the welcome screen again | Tray icon, **Open Signstroke** |
 
-### The Windows warning
+> [!NOTE]
+> **Judges:** your code is in our submission form. Enter it on the welcome screen under **Have a judge code?** It uses credit that is kept for you. The app also works without it.
 
-The app is new and not signed with a certificate, so your browser and Windows do not know it yet. The checksum above is your way to check that you have our file.
+### Why Windows warns you
 
-- **Edge** says it "isn't commonly downloaded": in the downloads list, choose the three dots next to the file, then **Keep**. Then choose the small arrow next to **Delete**, then **Keep anyway**.
-- **Chrome** may warn too: choose **Keep** in the downloads list.
-- If you see "Windows protected your PC", choose **More info**, check that the name is the file you downloaded, then **Run anyway**.
-- If there is no **Run anyway**, Windows or your company blocks the app. Please leave that protection on.
+Windows warns about apps that are new and have no paid signing certificate. Signstroke is both. The warning means "we don't know this app yet", not "we found a virus". The code is all here, and every release has checksums.
 
-### Judges
+- **Edge:** in the downloads list, choose the three dots next to the file, then **Keep**. Then choose the small arrow next to **Delete**, then **Keep anyway**.
+- **Chrome:** choose **Keep** in the downloads list.
+- **"Windows protected your PC":** choose **More info**, check the file name, then **Run anyway**.
+- **No "Run anyway"?** Windows or your company blocks the app. Please leave that protection on.
 
-The judge code is in our submission form. Enter it on the welcome screen under **Have a judge code?** If that screen is closed: tray icon, then **Open Signstroke**. The code uses credit that is kept for judges. The app also works without it.
+To check the file first, run this in PowerShell in your download folder. The result must match `SHA256SUMS.txt` on the release page.
+
+```powershell
+Get-FileHash .\Signstroke-Setup-*.exe
+```
 
 ## How it works
 
@@ -61,11 +113,75 @@ flowchart TD
   G -->|"Sign again or Discard"| H["Nothing is typed"]
 ```
 
-- **The shortcut and the typing** are done by a small helper, `keys.exe`. It never presses Enter and does not use the clipboard. If you moved to another window meanwhile, nothing is typed.
-- **The check** runs on your PC and has three parts: word rules (for example health, money, legal, private or "important"), signs that part of the signing was missed, and how sure IRIS is. You never see a score.
-- **The review** shows the English at once. Then your hands play with the English for that moment. You can change the text, sign again or discard it. Nothing is typed until you press **Type it**.
-- **If a message looks like an emergency**, the app only pauses and says that it contacted nobody.
-- **The server** exists to keep our Sign-Speak keys out of the app. See [docs/API.md](docs/API.md).
+### How it uses the Sign-Speak API
+
+| Step | Call | What we do with it |
+|---|---|---|
+| 1 | `POST /files` | Upload the clip, an H.264 MP4 |
+| 2 | `POST /sign/translations` | Start one `iris.5.glance` job. A retry finds the same job, so a clip is not paid for twice |
+| 3 | `GET /sign/translations/{id}` | Read the English, the times of each phrase and the confidence |
+| 4 | `DELETE /files/{id}` | Ask Sign-Speak to delete the video when the job ends |
+
+We use more than the text. The **confidence** helps decide whether to open the review. The **phrase times** put the right English under your hands while they play. A missing score counts as "not sure".
+
+### What is what
+
+| Part | Folder | What it does |
+|---|---|---|
+| The app | `src/main`, `src/capture`, `src/ui` | Shortcut, recording, the small bar and the windows |
+| The typing helper | `native` | `keys.cs`, a small program that sees the shortcut and types. It does not use the clipboard |
+| The check | `src/gate` | Decides: type it, or open the review |
+| The review | `src/hands`, `src/review` | Finds your hands in the video with MediaPipe, on your PC, and cuts them out |
+| The server | `server` | Stands between the app and Sign-Speak, so no API key is ever in the app. See [docs/API.md](docs/API.md) |
+| Shared rules | `contracts` | Types, limits and every text on the screen, in one place |
+
+## For the judges
+
+| Criterion | Where to look |
+|---|---|
+| **Impact on the Deaf community, 30%** | A signer can answer a work chat, an email or a form in ASL, in the app they already use, and check their own signing before a serious message goes out in their name. No Deaf signer has tested it yet, and [that is our next step](#what-comes-next) |
+| **Technical implementation, 25%** | A working installer, IRIS 5 behind our own server, hand tracking on the PC, and hundreds of automated checks. [What was tested](docs/TESTING.md#what-was-tested) says what was real and what was a stand-in |
+| **Innovation, 20%** | A sign language model used as a keyboard, with a review that shows you your own signing instead of asking you to trust the text |
+| **Accessibility and experience, 15%** | Nothing depends on sound. The review and welcome screens work by keyboard. Half speed, replay, plain words, less motion when Windows asks for it, and a second shortcut |
+| **Demonstration, 10%** | The [website](https://signstroke-theta.vercel.app) and the [two-minute guide](#try-it-in-two-minutes) |
+
+## The story
+
+### Inspiration
+
+Voice dictation lets hearing people talk into any text box. It does nothing for someone whose language is ASL. We asked a simple question: what if signing worked everywhere typing does?
+
+### How we built it
+
+| Layer | Built with |
+|---|---|
+| Desktop app | Electron and TypeScript, with no interface framework |
+| Shortcut and typing | C# and the Windows API |
+| Translation | Sign-Speak API, `iris.5.glance` |
+| Finding and cutting out the hands | MediaPipe hand landmarks and body segmentation, on the PC |
+| Server | Node.js on Vercel, with no database and no outside packages |
+| Website | One HTML page with our own WebGL wall of keys |
+
+We started with the riskiest parts: can an app hear a double press of the Windows key, and can it type into another app without losing letters? Then we built the app, the review and the server side by side on shared types, and joined them.
+
+### Challenges we ran into
+
+- **Notepad lost letters.** At first, only 524 of 660 characters arrived. We changed how text goes into simple text boxes, and then all 660 arrived, four times out of four.
+- **Hands cross faces.** We show real hands but not the face behind them. We combine hand points, a skin mask and a face mask for every moment, and we still list what it gets wrong.
+- **IRIS 5 can be wrong and sure.** A score alone is not enough, so we added word rules and a check for missed signing. It still is not perfect, and we say so.
+- **Our own mistakes.** In version 0.1.0, a recording that ran into the time limit could be typed without a review. In 0.1.1, a click made too early could press **Type it** before the review could be read. Both are fixed, and each fix has a test.
+
+### What we are proud of
+
+- The whole path works: from a key press, through a webcam and IRIS 5, to English in Notepad.
+- The review: signers see their own hands again before the English goes out in their name.
+- We publish our failures next to our results, in [docs/TESTING.md](docs/TESTING.md).
+
+### What we learned
+
+- The same signing can come back right once and wrong the next time. A person has to stay in charge.
+- The hardest question is not "can we translate it?" but "when should we stop and ask?"
+- We can test buttons, timing and typing. Only Deaf signers can tell us whether this is good, so they come first in our plan.
 
 ## Privacy
 
@@ -74,79 +190,23 @@ The app shows this before the camera can open:
 > Signstroke turns ASL into English and types it where your cursor is. Your full video, including your face, goes through our server to Sign-Speak. Sign-Speak may keep it for 30 days or longer and use it to train AI. The review shows your real hands, cut from your video on this PC. A little of your face may show when a hand crosses it. Not for emergencies or for talking with police. Adults only.
 
 - Our server stores no video and no text.
-- We ask Sign-Speak to delete the video when a translation ends. That is a request. We cannot check that every copy is gone.
+- We ask Sign-Speak to delete the video when a translation ends. We cannot check that every copy is gone.
 - The app writes no video and no translated text to a file.
 
 More in [docs/PRIVACY.md](docs/PRIVACY.md).
 
-## Honest limits
+## What does not work yet
 
-**The translation and the check**
-- **A wrong sentence can be typed.** The app stops a message when IRIS is unsure or when a word in it warns. If IRIS is wrong but sure of itself, and no word warns, the wrong sentence is typed at once. Read what was typed. **Check last one** shows the last message again, but cannot take it back.
-- The word rules miss things. In two early tests with serious sentences they had never seen, they caught 22 of 39 and 12 of 32. A serious message that comes back as a harmless sentence can also get through.
-- No Deaf signer has tested Signstroke yet.
+- **A wrong sentence can be typed.** If IRIS 5 is wrong but sure, and no word in it warns, it is typed at once. In one test, "I am going home now" came back as "went home today" with a high score. Read before you press Enter.
+- **The check misses things.** In two early tests with serious sentences it had never seen, the word rules caught 22 of 39 and 12 of 32.
+- **No Deaf signer has tested it**, and the maker does not know ASL.
+- **It is not live.** One message at a time, up to 25 seconds, then a wait of about 8 to 30 seconds. Most of that is the translation.
+- **The review shows hands, not your face.** Face and expression are part of ASL, so check questions and "not" with care.
+- **Windows only**, and we have not tested the editors of Gmail, Google Docs or Slack.
 
-**The review picture**
-- It is not a perfect cut: a little of your shirt or wall can show around fast hands, and a little of your face when a hand crosses it.
-- A hand at the edge of the picture, or very blurred, may be missing. The review then says so.
-- Face and expression are part of ASL, and the review does not show them. Check questions and "not" with care.
-- The review reads your hands from the video while you wait for the answer. On the test laptop, with clips of about 5 seconds and a wait of 10 seconds, the hands came about 1.5 seconds after the review opened, and up to 4.5 seconds the first time. When the very first answer came after only 4 seconds, the hands took 12 seconds. The text and the buttons work meanwhile.
+**Not for emergencies or for talking with police.** Signstroke never contacts anyone.
 
-**Typing**
-- If you change the tab or the chat inside the same window while it translates, the app does not notice. The text then goes to the new place.
-- Signstroke refuses password boxes on web pages in Chrome and Edge. It does not recognise them inside other apps such as Slack or VS Code, and a browser that is very slow right after starting may be missed.
-- It cannot type into apps that run as administrator, and it tells you only after you signed. You can then copy the text.
-- In browsers we tested plain text boxes only, not the editors of Gmail, Google Docs or Slack.
-- A very long text can need up to a second more to appear in full after the app says **Sent**. Wait for it before you press Enter.
-
-**Messages on the small bar**
-- Messages about the camera close after 6 seconds, also the one with the button for the camera settings.
-- "You moved to another window" also comes when that window was closed or the PC was locked. A camera that starts very slowly is called covered or too dark.
-- After 20 messages in 10 minutes, our server asks for a pause. The app then says only that translation isn't working right now.
-- The judge code works until the end of January 6, 2027, Eastern time. After that one message fails, and then the app uses the public credit without saying so.
-
-**The product**
-- Windows only, and the installer is not signed. It was installed from the installer on one PC, ours.
-- One person, the maker, has used the installed app with their own webcam once: the English was typed in Notepad after about 29 seconds. That was shortly before the last changes to the bar, the welcome screen and the look of the review. That recording ran into the 25-second limit and was typed without a review, which it should not have been. Version 0.1.1 corrects this. No Deaf signer has tested it. All other tests used computer-made clips and stand-ins.
-- One message at a time, up to 25 seconds. It is not live captioning.
-
-## What was tested
-
-All on one Windows 11 laptop, on December 31, 2026. Where a real part was replaced by a stand-in, the table says so.
-
-| What | Result | What was not real |
-|---|---|---|
-| Whole app with the real keyboard helper: double press, recording, review, typing in Notepad and Chrome | 55 checks pass | Run before the last parts were joined. Keys were sent by a program. Camera picture, hand points and translations were stand-ins |
-| Whole app with a computer-made clip as the webcam: real recording, hand tracking, check and review. Three clips, three times each | 9 of 9 as expected | Keys and the text field were scripted. The translations were the real ones from below, sent again after 10 seconds |
-| The same, live with IRIS 5, two clips twice each | 4 of 4 right, see below | Keys and the text field were scripted |
-| Typing 660 characters in Notepad | 4 of 4 runs exact | Text came from the test |
-| The final version: recording, and the whole app from the shortcut to the typed text | 545 checks pass, and 40 more with two of the clips as the webcam | Keys, the text field, translations and most cameras were stand-ins |
-| Password boxes on web pages in Chrome and Edge | refused, 32 of 32 | Test pages |
-| Shortcut and typing by hand | all 9 steps pass | An earlier version of the typing helper |
-| Cutting out the hands, on two public clips in which a hand touches the face | 214 pictures looked at one by one: no eye, nose or mouth shows | Other people's clips, not our own users |
-| Server | 117 checks pass | Sign-Speak was a stand-in, except for the real translations below. The server is online since December 31, 2026 |
-
-### Real translations
-
-Four computer-made clips, sent through our server to the real IRIS 5. These are all the clips we made, and exactly what came back. We cannot tell whether a mistake comes from the computer-made signing or from IRIS 5. Four clips say nothing about how well real people are translated.
-
-| Meant to say | What came back | What our check does with it |
-|---|---|---|
-| The coffee is ready. Come join us. | Get ready! Come join us! | Opens the review: IRIS was not sure. The first half is wrong |
-| Please keep this private. I am leaving my job. | Please keep this a secret: I'm leaving my job. | Opens the review: it may be private |
-| I finished work. I am going home now. | I finished my work and went home today. | **Types it.** IRIS was sure, and no word warns. The time is wrong |
-| I can come on Monday but not on Tuesday. (The clip stops before "not".) | I can come on Monday. | Opens the review: the end is missing |
-
-The third line shows the risk: "I am going home now" came back as "went home today" with a high score, and it is typed without a review.
-
-Then we played two of the clips to the whole app, as if they were the webcam, live, at 6:56 AM and again at 8:15 AM, before the last changes to the look. Both times the answers were the same:
-
-| Meant to say | What came back | What the app did |
-|---|---|---|
-| I finished work. I am going home now. | I finished work and I'm going home now. | Typed it. This time it is right |
-| Please keep this private. I am leaving my job. | Please keep this a secret: I'm leaving my job. | Opened the review, and typed it after **Type it** |
-
-So the same signing can come back right once and wrong another time. The answers took 8 to 19 seconds, and about 29 seconds the one time a person used it with a webcam. Most of that was waiting for Sign-Speak.
+Every test, every real translation we recorded with our sample clips, and the full list of limits: [docs/TESTING.md](docs/TESTING.md).
 
 ## Run it from source
 
@@ -160,41 +220,34 @@ npm.cmd run build:helper
 npm.cmd run check
 ```
 
-Then use two PowerShell windows. This needs no key and spends nothing, because the translations are stand-ins. In the second window, go to the folder first:
+Then use two PowerShell windows, both in the `Signstroke` folder. This needs no key and spends nothing, because the translations are stand-ins.
 
 ```powershell
 npm.cmd run fake
 ```
 
 ```powershell
-cd Signstroke
 npm.cmd run dev
 ```
 
-- The tests of the whole app, `npm.cmd run e2e`, need the computer-made clips. They are not in this copy, so those tests are skipped
-- Server tests: `node --test "server/test/*.check.mjs"`
+- The tests of the whole app, `npm.cmd run e2e`, need sample clips that are not in this copy, so those tests are skipped
 - The app with our own server on your PC: [docs/DEPLOY.md](docs/DEPLOY.md), "Test on this laptop"
 - Installer and zip: `npm.cmd run dist`
-
-| Folder | What is in it |
-|---|---|
-| `src/main`, `src/capture`, `src/ui` | the desktop app: shortcut, recording, the small bar, windows |
-| `native` | `keys.cs`, the helper that sees the shortcut and types |
-| `src/gate` | the check that decides: type or review |
-| `src/hands`, `src/review` | finding the hands, cutting them out, the review |
-| `server` | the server between the app and Sign-Speak |
-| `samples` | the tools for the computer-made sample clips. The clips are not in this copy |
-| `contracts` | types, limits and every text on the screen |
 
 ## What comes next
 
 These are plans, not promises.
 
-1. **January:** a paid Deaf co-lead, written price and terms from Sign-Speak, and a legal look at consent for video.
-2. **February and March:** sign-in, a record of consent, and a signed Windows installer.
-3. **Spring:** a paid test round with Deaf signers. We go on only if no high-risk message in the test set is typed without a review.
-4. **Then:** a beta with 25 to 50 people, the Microsoft Store, and later the Mac.
+1. **First:** a paid Deaf co-lead, then a paid test round with Deaf signers. We go on only if no high-risk message in the test set is typed without a review.
+2. **Then:** written terms from Sign-Speak, a legal look at consent for video, and a signed installer.
+3. **Later:** a shorter wait, a small beta, the Microsoft Store and the Mac.
 
-## Licences
+## Who made it
 
-Signstroke is under the [MIT License](LICENSE). It uses Electron, Mediabunny and Google's MediaPipe with two of its models. The website and the welcome window use the fonts Anybody and Onest. Their licences are in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
+Signstroke is a solo project by Koushik, [@koushikch17](https://github.com/koushikch17). Where this page says "we", it means the project.
+
+## Licences and credits
+
+Signstroke is under the [MIT License](LICENSE). Translation by Sign-Speak's IRIS 5. It uses Electron, Mediabunny and Google's MediaPipe with two of its models, and the fonts Anybody and Onest. See [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES). The hand on the website is a 3D model from WebXR Input Profiles, © 2019 Amazon, MIT License, posed by us. No Deaf signer has checked the pose.
+
+This is an independent project. Windows is a trademark of Microsoft.

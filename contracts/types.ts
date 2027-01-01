@@ -1,4 +1,4 @@
-// Shared types. Only S5 edits this folder after S1. Others write requests in status/<session>.md.
+// Shared types. The app, the review and the server all build on this folder.
 export type State = 'idle' | 'preparing' | 'recording' | 'translating' | 'review' | 'typing' | 'notice';
 export type Trigger = 'win' | 'space';
 export type SampleId = 'ordinary' | 'serious' | 'cut_off';

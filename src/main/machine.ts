@@ -144,7 +144,7 @@ export type Effect =
 
 export interface Step { ctx: Ctx; effects: Effect[] }
 
-// Waits that are not in contracts/limits.ts. They come from the plan, section 6B.
+// Waits that are not in contracts/limits.ts.
 const MS = { begin: 2_000, target: 2_000, live: 10_000, record: LIMITS.maxSec * 1000 + 5_000, clip: 10_000, busy: 3_000, insert: 6_000, perChar: 40, notice: 6_000, copied: 2_000 } as const;
 // insert: the helper client gives up at 5 s plus 40 ms a character and answers 'partial'. One more second here, so this is only the backstop.
 

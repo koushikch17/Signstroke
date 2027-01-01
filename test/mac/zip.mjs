@@ -144,6 +144,7 @@ try {
   await scenario('normal');
   const BOXES = { input: '<input id=box size=60 autofocus>', textarea: '<textarea id=box rows=8 cols=60 autofocus></textarea>', editable: '<div id=box contenteditable autofocus style="border:1px solid;min-height:80px"></div>' };
   const boxPage = kind => { const f = join(temp, `${kind}.html`); writeFileSync(f, `<!doctype html><meta charset=utf-8><title>Box</title>${BOXES[kind]}<script>const b=document.getElementById("box");b.focus();onfocus=()=>b.focus()</script>`); return f; };
+  quiet('sudo', '-n', 'xattr', '-r', '-d', 'com.apple.quarantine', '/Applications/Google Chrome.app'); // GitHub's own copy of Chrome still asks "Are you sure you want to open it?"
   const chrome = f => ['-na', 'Google Chrome', '--args', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${join(temp, 'chrome')}`, `file://${f}`];
   for (const [name, id, ...start] of [...Object.keys(BOXES).map(k => [`Safari, ${k}`, 'com.apple.Safari', '-a', 'Safari', boxPage(k)]), ['Google Chrome, textarea', 'com.google.Chrome', ...chrome(boxPage('textarea'))]]) {
     if (!existsSync(`/Applications/${name.split(',')[0]}.app`)) { console.log(`SKIPPED ${name}: not on this Mac`); continue; }

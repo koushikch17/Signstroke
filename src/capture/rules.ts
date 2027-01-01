@@ -2,7 +2,7 @@
 import { LIMITS } from '../../contracts/limits.ts';
 import type { CaptureError, HandFrame, StopReason } from '../../contracts/types.ts';
 
-/** From section 6D. The three picture limits are guesses, not measured on many webcams. */
+/** The three picture limits are guesses, not measured on many webcams. */
 export const PICTURE = { width: 64, height: 48, minBrightness: 25, minDeviation: 8, waitMs: 2500, everyMs: 66 } as const;
 export const KEY_FRAME_MS = 1000, CHUNK_MS = 1000;
 const FRAMING_SEC = 1, EDGE = 0.01, GAP_SEC = 1;

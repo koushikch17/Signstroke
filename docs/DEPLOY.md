@@ -6,7 +6,7 @@ Nobody else, and no tool, does these steps without the owner's written yes. Each
 
 **Never paste a key or the judge code into a chat, an issue, a commit or a file in this repository.** If it happens, revoke the key in the Sign-Speak portal and make a new one.
 
-Nothing here has been run against Vercel yet. Steps marked **[only online]** can be proved only by a real deployment. The menu names come from Vercel's documentation in December 2026 and may change.
+The server has been online since December 31, 2026, and the checks in step 6 passed. Steps marked **[only online]** can be proved only by a real deployment. The menu names come from Vercel's documentation in December 2026 and may change.
 
 ## 0. Before you start
 

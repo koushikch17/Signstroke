@@ -226,7 +226,8 @@ export async function reviewClick(label: string, times = 1): Promise<void> {
   if (label === WORDS.review.type) approve(await reviewEnglish());
   await js('review', `(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); while (!window.openedAt) await wait(10); await wait(Math.max(0, 650 - (performance.now() - openedAt))); })()`); // a person has to look first. Earlier clicks are blocked, see INSIDE
   const found = await reviewJs<boolean>(`const b = [...root.querySelectorAll('button')].find(b => b.textContent === ${JSON.stringify(label)} && !b.closest('[hidden]') && !b.disabled);
-    for (let i = 0; i < ${times}; i++) b?.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1 })); return Boolean(b)`);
+    for (let i = 0; i < ${times}; i++) b?.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1 })); return Boolean(b)`)
+    .catch((e: unknown) => { if (e instanceof Error && e.message.includes('frame was disposed')) return true; throw e; }); // the click closed the window before the page could answer. What it did is checked by the caller
   if (!found) throw new Error(`the review has no button "${label}" to press`);
 }
 export const reviewResult = (): Promise<string> => reviewJs<string>(`const e = root.querySelector('#result'); return e.closest('[hidden]') ? '' : e.textContent`);
