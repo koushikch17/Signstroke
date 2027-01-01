@@ -11,6 +11,7 @@ import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { BufferSource, EncodedPacketSink, Input, MP4 } from 'mediabunny';
 import { inspectMp4 } from '../../../../tools/fake-server.mjs';
+import { clipSeconds } from '../../../../server/lib/mp4.mjs';
 
 const AT_ONCE = 2;
 const ALONE = ['tracker', 'tracker-early'];                                   // they measure milliseconds, so nothing else may run
@@ -68,7 +69,12 @@ async function run(part) {
     const bytes = await readFile(c.file), mp4 = inspectMp4(bytes), hole = await holes(bytes);
     report(`${c.name}: no hole in the video`, hole.longest < 0.5, hole);
     report(`${c.name}: h264, no moof`, mp4?.h264 === true && mp4.fragmented === false, mp4);
-    if (c.wall !== null) report(`${c.name}: length is right`, Math.abs(c.clip.durationSec - c.wall) < 0.15, { seconds: c.clip.durationSec, wall: c.wall });
+    const seconds = clipSeconds(bytes); report(`${c.name}: our real server would take it`, seconds !== null, { seconds });
+    // Against the camera's own pictures where we have them: a slow computer gets only 9 a second, so the first comes late and the last early, and the clock counts both gaps as missing film.
+    if (c.camera !== null) {
+      report(`${c.name}: nothing that the camera gave is missing`, c.camera > 1 && c.camera - c.clip.durationSec < 0.15, { seconds: c.clip.durationSec, camera: c.camera, wall: c.wall });
+      report(`${c.name}: not longer than the recording`, c.clip.durationSec - c.wall < 0.15);
+    } else if (c.wall !== null) report(`${c.name}: length is right`, Math.abs(c.clip.durationSec - c.wall) < 0.15, { seconds: c.clip.durationSec, wall: c.wall });
     lines.push(`     ${c.bytes} bytes, ${c.clip.width}x${c.clip.height}, cutAtEnd ${c.clip.cutAtEnd}, facts ${JSON.stringify(c.facts)}`);
   }
   const odd = page.filter(m => !OURS.test(m) && !MEDIAPIPE.test(m));

@@ -19,7 +19,8 @@ import { pageUrl, registerScheme, servePages } from './pages.ts';
 import { loadManifest, loadReply } from './samples.ts';
 import { createService } from './service.ts';
 import { createSettingsFile, createTokenStore, parseSettings } from './store.ts';
-import { iconPixels, trayTemplate, type TrayEvent } from './tray.ts';
+import { TRAY_PNG } from './icon.ts';
+import { trayTemplate, type TrayEvent } from './tray.ts';
 import { create, createPill, createReview, createWelcome, load, pageOf, windowOf, type Show } from './windows.ts';
 
 /** What touches the user's desktop. */
@@ -214,8 +215,8 @@ export async function runApp({ argv, parts, userData }: AppOptions): Promise<Run
     if (key !== shownMenu) { shownMenu = key; tray.setContextMenu(Menu.buildFromTemplate(items)); } // only when it changed: a new menu closes an open one
   }
   if (parts.tray) {
-    const icon = nativeImage.createFromBitmap(iconPixels(16), { width: 16, height: 16 });
-    icon.addRepresentation({ scaleFactor: 2, width: 32, height: 32, buffer: iconPixels(32) });
+    const icon = nativeImage.createEmpty();
+    for (const { scaleFactor, png } of TRAY_PNG) icon.addRepresentation({ scaleFactor, dataURL: `data:image/png;base64,${png}` });
     tray = new Tray(icon); tray.setToolTip(WORDS.appName);
     tray.on('click', () => { tray?.popUpContextMenu(); });
     showTray();

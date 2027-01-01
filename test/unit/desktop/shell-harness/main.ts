@@ -17,7 +17,7 @@ import oneBlock from '../../../../contracts/fixtures/one_block.json';
 import { cleanText, decide } from '../../../../src/gate/index.ts';
 import { handleText } from '../../../../src/main/guards.ts';
 import { loadManifest, loadReply } from '../../../../src/main/samples.ts';
-import { iconPixels } from '../../../../src/main/tray.ts';
+import { TRAY_PNG } from '../../../../src/main/icon.ts';
 import {
   alive, approve, arrived, boot, cameraFreed, check, clipShown, control, copied, crash, desk, edit, ended, fronted, hang, js, keys, lock, openedLinks, pageBack, pidOf, pillButtons, pillClick, pillSays, pillText, places, plan, quit, readyAgain, record, report,
   reviewClick, reviewEnglish, reviewGone, reviewHas, reviewJs, reviewOpen, reviewSays, running, scenario, shot, sign, sleep, state, titleBarClose, tracksEnded, trayClick, until, told,
@@ -70,7 +70,9 @@ async function cancelledReading(id: string, recordMs: number): Promise<void> {
     if (how.endsWith('at once')) { await until('recording again', () => state() === 'recording', 20_000); await sleep(500); trayClick(WORDS.tray.cancel); await until('cancelled', () => state() === 'notice'); }
     await sleep(1_000);
   }
-  await sleep(6_000); const after = memory(); check(`${id}: memory is back, within 80 MB`, after - before < 80, { before, most, after }); typedExactly(`${id}: nothing typed by all that`);
+  // A busy PC frees it later, so up to 40 s. A leak never comes back.
+  const from = Date.now(); let after = 0; do { await sleep(6_000); after = memory(); } while (after - before >= 80 && Date.now() - from < 40_000);
+  check(`${id}: memory is back, within 80 MB`, after - before < 80, { before, most, after, ms: Date.now() - from }); typedExactly(`${id}: nothing typed by all that`);
 }
 
 /**
@@ -87,6 +89,7 @@ async function atLimit(name: string, o: { early?: number; held?: number }, want:
   if (got === 'review') { await reviewOpen(); await reviewClick(R.discard); await reviewGone(); }
 }
 
+const MAC = process.platform === 'darwin';
 const PARTS: Record<string, () => Promise<void>> = {
   async 'limit-own'() { await boot(); await atLimit('nobody presses, the app stops by itself', {}, 'review'); await atLimit('the key 1 s before the limit', { early: 1_000 }, 'type'); },
   async 'limit-key'() { await boot(); for (const early of [300, 60]) await atLimit(`the key ${early} ms before the limit`, { early }, 'review'); },
@@ -113,6 +116,15 @@ const PARTS: Record<string, () => Promise<void>> = {
     check('emergency: the review says we contact nobody', await reviewJs<string>(`return root.querySelector('#why').textContent`) === WORDS.why.emergency); await shot('review', 'review-emergency');
     await reviewClick(R.discard); await pillSays('emergency: discarded', N.discarded, []); await reviewGone(); typedExactly('emergency: nothing typed');
     await scenario('normal'); await readyAgain('all of them');
+  },
+  /** A PC so busy that building the page takes longer than the time in which clicks are ignored. In 0.1.1 the early click typed the message. */
+  async 'slow-review'() {
+    await boot(); app.on('browser-window-created', (_e, w) => { w.webContents.once('dom-ready', () => { if (!w.webContents.getURL().includes('/review/')) return; w.webContents.debugger.attach('1.3'); void w.webContents.debugger.sendCommand('Emulation.setCPUThrottlingRate', { rate: 4 }); }); });
+    for (const n of [1, 2, 3]) {
+      await scenario('serious'); await sign(); await reviewOpen(); await until('both clicks', () => js<boolean>('review', 'window.early === true && window.held === true'));
+      check(`slow page ${n}: a click before it was seen, and one that came late, do nothing`, state() === 'review'); typedExactly(`slow page ${n}: nothing typed`);
+      await reviewClick(R.type); await pillSays(`slow page ${n}: Type it works`, SENT, ['check_last']); await reviewGone(); typedExactly(`slow page ${n}: typed once`, `return: ${words(serious).text}`);
+    }
   },
   async slow() {
     await boot(); await scenario('slow'); await sign(); const from = Date.now();
@@ -323,12 +335,13 @@ const PARTS: Record<string, () => Promise<void>> = {
     keys.press(); await sleep(400); check('a start before consent does nothing', state() === 'idle' && await js('pill', `cams.length`) === 0);
     const agree = `[...document.querySelectorAll('button')].find(b => b.textContent === ${JSON.stringify(WORDS.welcome.agree)}).click(); void 0`;
     const ready = `(() => { const r = document.querySelector('.ready'); return r.hidden ? '' : r.textContent; })()`; check('before I agree: it does not say ready', await js('welcome', ready) === '');
-    await js('welcome', agree); await until('ready', async () => await js('welcome', ready) !== ''); check('I agree: the window stays and says what comes next', running.window('welcome')?.isVisible() === true && await js('welcome', ready) === WORDS.welcome.readyHeading + WORDS.welcome.ready('win') && told.length === 0);
-    check('I agree: the focus is on the new words, not on a button', await js('welcome', `document.activeElement.textContent`) === WORDS.welcome.readyHeading); const at = running.ctx().settings.consentAt;
+    const before = Date.now(); await js('welcome', agree); await until('ready', async () => await js('welcome', ready) !== ''); check('I agree: the window stays and says what comes next', running.window('welcome')?.isVisible() === true && await js('welcome', ready) === WORDS.welcome.readyHeading + WORDS.welcome.ready('win') && told.length === 0);
+    check('I agree: the focus is on the new words, not on a button', await js('welcome', `document.activeElement.textContent`) === WORDS.welcome.readyHeading);
+    const at = running.ctx().settings.consentAt, given = at === null ? NaN : Date.parse(at), after = Date.now(); check('I agree: the time is ours, from this click', given >= before && given <= after, { msAfterClick: given - before, msUntilLooked: after - before });
     await js('welcome', `window.signstroke.call('settings:set', { trigger: 'space' }).then(() => { window.dispatchEvent(new Event('focus')); })`); await until('the other key', async () => await js('welcome', ready) === WORDS.welcome.readyHeading + WORDS.welcome.ready('space')); check('the ready words follow the shortcut', true);
     running.window('welcome')?.close(); await until('welcome to close', () => running.window('welcome') === null); check('closed: Windows says once that it still runs', told.join() === `${WORDS.welcome.stillRunning}. ${WORDS.welcome.stillRunningHow('space')}`, told);
     running.openWelcome(); await until('welcome again', () => running.window('welcome')?.isVisible()); check('opened again: still ready', await js('welcome', ready) !== ''); await js('welcome', `window.signstroke.call('settings:set', { trigger: 'win' })`); running.window('welcome')?.close(); await until('welcome to close again', () => running.window('welcome') === null); check('closed again: no second message', told.length === 1);
-    check('I agree: the time is ours, and saved', at !== null && Math.abs(Date.now() - Date.parse(at)) < 5_000 && readFileSync(join(plan.userData, 'settings.json'), 'utf8').includes(at));
+    check('I agree: saved, and still the same after the window was closed twice', at !== null && (JSON.parse(readFileSync(join(plan.userData, 'settings.json'), 'utf8')) as { consentAt: unknown }).consentAt === at);
     app.emit('second-instance', {}, ['--at-login'], ''); await sleep(300); check('a second start at login stays quiet', running.window('welcome') === null); app.emit('second-instance', {}, [], ''); await until('welcome', () => running.window('welcome')?.isVisible()); check('a second start opens welcome', true);
     check('judge code: wrong, then right', await js('welcome', `window.signstroke.call('judge:code', { code: 'nope' })`) === false && await js('welcome', `window.signstroke.call('judge:code', { code: 'judge' })`) === true);
 
@@ -361,18 +374,21 @@ const PARTS: Record<string, () => Promise<void>> = {
     check('calls from the wrong window do nothing', state() === 'idle' && await js('pill', `window.signstroke.call('review:type', { id: ${run}, text: 'x' })`) === 'error' && await js('pill', `window.signstroke.call('settings:set', { consentAt: 'x' })`) !== null);
 
     // token, tray, pill
-    await sign(); await pillSays('a normal message', SENT, ['check_last']); await until('the token file', () => readdirSync(plan.userData).includes('token')); check('the token is on disk, encrypted', !readFileSync(join(plan.userData, 'token'), 'utf8').includes('expires'));
+    await sign(); await pillSays('a normal message', SENT, ['check_last']); if (!MAC) { await until('the token file', () => readdirSync(plan.userData).includes('token')); check('the token is on disk, encrypted', !readFileSync(join(plan.userData, 'token'), 'utf8').includes('expires')); }
     const menu = Menu.buildFromTemplate(running.tray()); check('the tray menu builds without samples', menu.items.length > 10 && menu.items.find(i => i.label === WORDS.tray.sample)?.visible === false);
-    const icon = nativeImage.createFromBitmap(iconPixels(32), { width: 32, height: 32 }); check('the tray icon is a picture', !icon.isEmpty()); writeFileSync(join(plan.out, 'tray-icon.png'), icon.resize({ width: 128 }).toPNG());
+    const icon = nativeImage.createFromDataURL(`data:image/png;base64,${TRAY_PNG.at(-1)?.png ?? ''}`); check('the tray icon is a picture', !icon.isEmpty() && icon.getSize().width === 32); writeFileSync(join(plan.out, 'tray-icon.png'), icon.resize({ width: 128 }).toPNG());
     check('the pill is put at the top centre of the screen with the pointer', places.length > 0 && places.every(p => p.right), places.at(-1));
     check('the pill cannot take the focus', running.window('pill')?.isFocusable() === false);
     await pillSays('its notice is on', SENT); const spot = await js<{ x: number; y: number }>('pill', `(() => { const r = document.querySelector('button').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()`);
     const page = running.window('pill')?.webContents as WebContents; for (const type of ['mouseDown', 'mouseUp'] as const) page.sendInputEvent({ type, ...spot, button: 'left', clickCount: 1 });
     await until('Check last after a mouse click', () => state() === 'review'); check('a mouse click reaches a pill button', true); await until('its page', () => reviewJs<boolean>(`return Boolean(root?.querySelector('h1'))`)); await reviewClick(R.close); await reviewGone();
 
-    desk.press(); await until('recording', () => state() === 'recording'); desk.press(); await sleep(200); check('the second shortcut: a repeat within 700 ms is not a stop', state() === 'recording'); await sleep(750); desk.press(); await pillSays('the second shortcut: start and stop', SENT);
+    // A held key repeats all the time, while the camera opens and into the recording. One repeat after a slow start would be a real press.
+    desk.press(); const held = setInterval(() => { desk.press(); }, 100); await until('recording', () => state() === 'recording'); await sleep(450); clearInterval(held); check('the second shortcut: a held key that repeats is one press', state() === 'recording'); await sleep(750); desk.press(); await pillSays('the second shortcut: start and stop', SENT);
     await js('pill', `navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('x', 'NotAllowedError'); }; void 0`); keys.press(); await pillSays('camera blocked', WORDS.captureErrors.camera_blocked, ['open_camera_settings']);
-    await pillClick('open_camera_settings'); await sleep(100); check('Open settings opens only the camera page', openedLinks.join() === 'ms-settings:privacy-webcam');
+    await pillClick('open_camera_settings'); await sleep(100); check('Open settings opens only the camera page', openedLinks.join() === (MAC ? 'x-apple.systempreferences:com.apple.preference.security?Privacy_Camera' : 'ms-settings:privacy-webcam'));
+    { const asked = (await arrived()).map(a => a.route); check('one token for both messages', asked.filter(r => r === 'POST /api/token').length === 1 && asked.filter(r => r === 'POST /api/translate').length === 2, asked); }
+    if (MAC) check('Mac: the token was never written to a file, see app.ts', !readdirSync(plan.userData).some(f => f.startsWith('token')));
   },
   async 'real-tracker'() {
     await boot(); const pid = pidOf('pill'), busy: number[] = [];

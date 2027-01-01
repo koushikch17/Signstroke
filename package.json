@@ -1,7 +1,7 @@
 {
   "name": "signstroke",
   "productName": "Signstroke",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "main": "dist/main/index.cjs",
@@ -43,7 +43,7 @@
       { "from": "native/bin/keys.exe", "to": "keys.exe" },
       { "from": "THIRD_PARTY_NOTICES", "to": "THIRD_PARTY_NOTICES" }
     ],
-    "win": { "target": ["nsis", "zip"], "icon": "tools/icon.png" },
+    "win": { "target": ["nsis", "zip"], "icon": "tools/icon.ico" },
     "nsis": { "oneClick": true, "perMachine": false },
     "linux": { "target": "dir" }
   }
