@@ -16,7 +16,7 @@ Made for the Sign-Speak IRIS 5 Hackathon, December 2026
 
 ![The Signstroke website: a hand signing "I love you" rises out of a wall of keyboard keys, above the words "Your hands are the keyboard."](docs/images/website.jpg)
 
-<!-- TO FILL: video link -->
+[**Watch the demo video (3 minutes)**](https://youtu.be/Xz6eVp4ZKko)
 
 ## What it is
 
@@ -143,7 +143,7 @@ We use more than the text. The **confidence** helps decide whether to open the r
 | **Technical implementation, 25%** | A working installer, IRIS 5 behind our own server, hand tracking on the PC, and hundreds of automated checks. [What was tested](docs/TESTING.md#what-was-tested) says what was real and what was a stand-in |
 | **Innovation, 20%** | A sign language model used as a keyboard, with a review that shows you your own signing instead of asking you to trust the text |
 | **Accessibility and experience, 15%** | Nothing depends on sound. The review and welcome screens work by keyboard. Half speed, replay, plain words, less motion when Windows asks for it, and a second shortcut |
-| **Demonstration, 10%** | The [website](https://signstroke-theta.vercel.app) and the [two-minute guide](#try-it-in-two-minutes) |
+| **Demonstration, 10%** | The [demo video](https://youtu.be/Xz6eVp4ZKko), the [website](https://signstroke-theta.vercel.app) and the [two-minute guide](#try-it-in-two-minutes) |
 
 ## The story
 
