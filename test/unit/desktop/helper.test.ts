@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { mock, test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -54,7 +55,18 @@ test('the words name the keys of the system: Windows, or fn on a Mac', async () 
   assert.equal(windows.WORDS.pill.recording('win'), "Sign now. Press Windows once when you're done."); assert.equal(mac.WORDS.pill.recording('win'), "Sign now. Press fn once when you're done.");
   assert.equal(mac.WORDS.tray.shortcutWin, 'Double-press fn'); assert.equal(mac.WORDS.pill.recordingNoKey, "Sign now. Press Control+Option+S when you're done.");
   const { labels: _l, notice: { elevated: _e, ...notice }, ...rest } = mac.WORDS; // the preview's line, and a notice that a Mac never shows
-  assert.doesNotMatch(all({ ...rest, notice }), /Windows|\bPC\b|Ctrl/); assert.match(all(windows.WORDS), /Windows/);
+  assert.doesNotMatch(all({ ...rest, notice }), /Windows|\bPC\b|Ctrl|near the clock|\btray\b/i); assert.equal(mac.WORDS.welcome.macSteps.length, 3); assert.match(mac.WORDS.welcome.judgeOk, /each time/);
+  assert.equal(windows.WORDS.welcome.macSteps.length, 0); assert.equal(windows.WORDS.welcome.judgeOk, 'Judge code accepted.'); assert.equal(windows.WORDS.notice.shortcutStopped, 'The shortcut stopped. Use the tray menu.'); assert.match(windows.WORDS.welcome.ready('win'), /near the clock\.$/); assert.match(all(windows.WORDS), /Windows/);
+});
+
+test('a page has no process: the build itself puts the words of a Mac in', async () => {
+  const { build } = await import('esbuild'), { runInNewContext } = await import('node:vm');
+  const says = async (mac: boolean): Promise<string> => {
+    const r = await build({ entryPoints: ['contracts/words.ts'], bundle: true, write: false, platform: 'browser', format: 'iife', globalName: 'it', define: { BUILT_FOR_MAC: String(mac) } });
+    return runInNewContext(`${r.outputFiles[0]?.text}; it.WORDS.welcome.ready('win')`, {}) as string;
+  };
+  assert.match(await says(true), /double-press fn\..*in the menu bar/); assert.match(await says(false), /double-press Windows\..*near the clock/);
+  assert.match(readFileSync('tools/build.mjs', 'utf8'), /BUILT_FOR_MAC: String\(process\.platform === 'darwin'/);
 });
 
 test('spawn arguments: trigger, pid, and test only when asked', t => {

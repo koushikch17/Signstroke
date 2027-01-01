@@ -213,10 +213,15 @@ async function notices(): Promise<void> {
   state('translating', { text: WORDS.pill.slow, actions: ['cancel'] }); await shot('slow'); await checkFits('slow', 1);
   state('notice', { text: WORDS.notice.moved, detail: 'Hello, this is an invented sentence that is long enough to be cut off at the end of the line.', actions: ['insert_here', 'copy', 'discard'] });
   await shot('notice'); await checkFits('notice with the English', 3);
+  // New buttons ignore clicks for 0.6 s: such a click was meant for what stood there before
+  state('notice', { text: WORDS.notice.moved, actions: ['copy', 'discard'] }); await js(`new Promise(r => requestAnimationFrame(() => { document.querySelectorAll('button')[1].click(); r(); }))`); await sleep(100);
+  check('a click on a button that has only just come does nothing', !seen.some(e => e.name === 'notice:action'));
+  state('notice', { text: WORDS.notice.moved, actions: ['insert_here', 'copy', 'discard'] }); await sleep(700);
   await js(`document.querySelectorAll('button')[1].click(); void 0`); await sleep(100);
   check('a button answers with its action', seen.some(e => e.name === 'notice:action' && e.data.action === 'copy'));
   state('notice', { text: WORDS.serviceErrors.offline, actions: ['try_again', 'recorded_sample', 'discard'] }); await shot('notice-wide'); await checkFits('widest notice', 3);
   state('notice', { text: WORDS.serviceErrors.no_credit, actions: ['try_again', 'recorded_sample', 'discard'] }); await shot('notice-longest'); await checkFits('longest notice', 3);
+  state('notice', { text: WORDS.notice.noAccess, actions: ['restart_keys', 'discard'] }); await shot('notice-access'); await checkFits('what to allow on a Mac', 2);
   // Buttons in every state, also with the sample line under the words
   for (const s of ['preparing', 'recording', 'translating', 'typing', 'notice'] as const)
     for (const label of ['', WORDS.labels.sample]) { state(s, offer('cancel'), label); await sleep(30); await checkFits(`${s}${label && ' with a label'}`, 1); }
@@ -298,6 +303,7 @@ async function firstRecording(page: string, name: string, blockMs = 0, settleMs 
   const { start, stop, asked: cameraAsked, opened, pictures, lag, stalls, timed } = await js<{ asked: number; opened: number; start: number; stop: number; pictures: number[]; lag: number; stalls: [number, number][]; timed: Timing | null }>(`({ start: rec.start, stop: rec.stop, asked: rec.asked, opened: rec.opened, pictures, lag: rec.lag, stalls, timed: window.timed?.[0] ?? null })`);
   const s = (at: number): number => Number(((at - start) / 1000).toFixed(2));
   keep(name, done, await recorded(), await taken());
+  if (timed && settleMs >= SETTLE_MS) check(`${name}: the slow first look for hands comes before the recording, not in it`, (timed.detects[0]?.[0] ?? Infinity) < start && timed.detects.length > 1, timed.detects.slice(0, 2).map(([at, ms]) => ({ at: s(at), ms: Math.round(ms) })));
   const pid = win.webContents.getOSProcessId(), memory = app.getAppMetrics().find(m => m.pid === pid)?.memory;
   // At once again, as after a slip: is the user made to wait?
   const again = Date.now(), second = await live(), msAgain = (await until('capture:live', second)).at - again; send('capture:cancel', { id: second });

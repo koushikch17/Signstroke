@@ -3,9 +3,10 @@ import type { NoticeAction } from './ipc.ts';
 // Every on-screen string. No other file may hold one. Insert with textContent only.
 
 const NO_CONTACT = 'Signstroke has not contacted anyone.';
-// tools/build.mjs fills this in for the pages, which cannot ask for the system. Unset, as in the tests: Windows.
-const MAC = typeof process !== 'undefined' && process.env.SIGNSTROKE_MAC === 'yes';
-const MAIN_KEY = MAC ? 'fn' : 'Windows', COMPUTER = MAC ? 'Mac' : 'PC', SECOND_KEYS = MAC ? 'Control+Option+S' : 'Ctrl+Alt+S';
+// tools/build.mjs fills in BUILT_FOR_MAC, for the pages too: a page has no "process", so it cannot ask. Without it, as in the tests: Windows, unless SIGNSTROKE_MAC says yes.
+declare const BUILT_FOR_MAC: boolean | undefined;
+const MAC = typeof BUILT_FOR_MAC !== 'undefined' ? BUILT_FOR_MAC : typeof process !== 'undefined' && process.env.SIGNSTROKE_MAC === 'yes';
+const MAIN_KEY = MAC ? 'fn' : 'Windows', COMPUTER = MAC ? 'Mac' : 'PC', PLACE = MAC ? 'in the menu bar' : 'near the clock', SECOND_KEYS = MAC ? 'Control+Option+S' : 'Ctrl+Alt+S';
 const keyName = (t: Trigger): string => (t === 'win' ? MAIN_KEY : 'Space');
 
 export const WORDS = {
@@ -17,9 +18,15 @@ export const WORDS = {
     agree: 'I agree',
     notNow: 'Not now',
     readyHeading: 'Signstroke is ready',
-    ready: (t: Trigger): string => `Click where you want to type, then double-press ${keyName(t)}. You can close this window. Signstroke keeps running near the clock.`,
+    ready: (t: Trigger): string => `Click where you want to type, then double-press ${keyName(t)}. You can close this window. Signstroke keeps running ${PLACE}.`,
     stillRunning: 'Signstroke is still running',
-    stillRunningHow: (t: Trigger): string => `Click where you want to type, then double-press ${keyName(t)}. To quit, use its icon near the clock.`,
+    stillRunningHow: (t: Trigger): string => `Click where you want to type, then double-press ${keyName(t)}. To quit, use its icon ${PLACE}.`,
+    /** Only on a Mac, under the line "ready". */
+    macSteps: (MAC ? [
+      'If the shortcut does nothing, open System Settings, Privacy & Security, and allow Signstroke under Accessibility and under Input Monitoring. Then quit Signstroke and open it again. On macOS 27, Accessibility has another name: Device Control and Data Access, or System & App Protection Override.',
+      'In System Settings, Keyboard, set “Press fn key to” to “Do Nothing”.',
+      'Control+Option+S also works, to start and to stop.',
+    ] : []) as readonly string[],
     samplesHeading: 'Try a sample',
     samplesNote: 'No camera needed. A sample uses a computer-made signer, not a person.',
     samples: { ordinary: 'Ordinary message', serious: 'Serious message', cut_off: 'Message cut off' } satisfies Record<SampleId, string>,
@@ -29,7 +36,7 @@ export const WORDS = {
     judgeQuestion: 'Have a judge code?',
     judgeLabel: 'Judge code',
     judgeUse: 'Use code',
-    judgeOk: 'Judge code accepted.',
+    judgeOk: `Judge code accepted.${MAC ? ' Type it again each time you start Signstroke.' : ''}`,
     judgeBad: "We couldn't check that code. Check the code and your internet. If both are fine, our server may be down.",
     noSamples: 'No samples are installed in this copy.',
   },
@@ -58,10 +65,12 @@ export const WORDS = {
     password: "Signstroke doesn't type into password boxes.",
     elevated: "Windows won't let us type here.",
     notTyped: "We couldn't type here. Nothing was typed.",
-    partial: 'Only part of it may have been typed. Check it there.',
+    partial: MAC ? 'Some or all of it may be missing. Check it there.' : 'Only part of it may have been typed. Check it there.',
     copied: 'Copied.',
     discarded: `Removed from this ${COMPUTER}. Sign-Speak may still have a copy.`,
-    shortcutStopped: 'The shortcut stopped. Use the tray menu.',
+    shortcutStopped: `The shortcut stopped. Use ${MAC ? 'the Signstroke menu in the menu bar' : 'the tray menu'}.`,
+    /** Only a Mac says this. */
+    noAccess: 'Allow Signstroke in System Settings, Privacy & Security: Accessibility and Input Monitoring. Then quit and open it again.',
   },
 
   captureErrors: {

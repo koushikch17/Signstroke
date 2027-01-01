@@ -25,8 +25,17 @@ interface WatchOptions {
 const shut = (t: Tracker): void => { try { t.close(); } catch { /* it is gone either way */ } };
 const spare = createSpare(() => createTracker(), shut);
 const PATIENCE_MS = 2000;
-/** Settles when the next tracker is ready, or failed, or took too long. Never rejects. */
-export const prepareHands = (): Promise<void> => Promise.race([spare.prepare(), new Promise<void>(r => setTimeout(r, PATIENCE_MS))]);
+/** Settles when the next tracker is ready, or failed, or took too long (then false). Never rejects. */
+export const prepareHands = (): Promise<boolean> => Promise.race([spare.prepare().then(() => true), new Promise<boolean>(r => setTimeout(r, PATIENCE_MS, false))]);
+
+/**
+ * A tracker's first look at a camera picture holds the page: 0.2 s on a PC, 1 s on a Mac without a graphics chip. During a recording
+ * that cut a hole of up to 0.5 s into it, for the reason above. So it looks once before the recorder starts. Only after prepareHands said true. Never rejects.
+ */
+export async function warmHands(video: HTMLVideoElement): Promise<void> {
+  let made: Tracker | null = null;
+  try { made = await spare.take(); made.detect(video, 0); spare.back(made); } catch { if (made) shut(made); } // then the recording goes on without a tracker
+}
 
 /** Call when nothing has been recorded for a moment. Closes the tracker that was used and loads a new one. Holds the page. Never rejects. */
 export const renewHands = (): Promise<void> => spare.renew();

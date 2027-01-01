@@ -16,6 +16,8 @@ export interface Ports {
   /** On a Mac the helper brings our app forward, but only we can choose the window. */
   mac?: boolean;
   later(f: () => void, ms: number): void;
+  /** Settles when macOS's own question about the camera is answered. null: there is none. The time for the camera to start begins after it. */
+  cameraQuestion?(): Promise<unknown> | null;
   pill: { state(show: boolean, data: Events['state']): void; send<K extends 'capture:start' | 'capture:stop' | 'capture:cancel'>(name: K, data: Events[K]): void; reload(): void };
   review: {
     open(run: number, data: Events['review:open']): void;
@@ -122,7 +124,7 @@ export function createEffects(p: Ports): Effects {
       case 'wipe':
         if (e.what === 'all') { for (const c of jobs.values()) c.abort(); jobs.clear(); for (const r of [...waiting.keys()]) reviewGone(r); }
         p.wipe(e.what); return;
-      case 'timer': { const { name, run: of, seq } = e; p.later(() => { p.dispatch({ type: 'timer', name, run: of, seq }); }, e.ms); return; }
+      case 'timer': { const { name, run: of, seq } = e, count = (): void => { p.later(() => { p.dispatch({ type: 'timer', name, run: of, seq }); }, e.ms); }, question = name === 'live' ? p.cameraQuestion?.() : null; if (question) void question.then(count, count); else count(); return; }
       default: e satisfies never;
     }
   }

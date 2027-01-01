@@ -110,11 +110,9 @@ test('keys', () => {
 });
 
 test('clicks in the first 600 ms are ignored', () => {
-  // detail 0 is a button pressed from the keyboard
-  assert.deepEqual([earlyClick(1, 0, 0), earlyClick(1, 599, 599), earlyClick(2, 599, 599), earlyClick(0, 599, 599)], [true, true, true, true]);
-  assert.deepEqual([earlyClick(1, 600, 600), earlyClick(0, 600, 600)], [false, false]);
-  assert.equal(earlyClick(1, 5000, 1), false, 'a first click on a window without focus works');
-  assert.equal(earlyClick(0, 5000, 599), true, 'keys count from the first focus');
+  assert.deepEqual([earlyClick(-Infinity, 5000), earlyClick(0, 0), earlyClick(599, 599), earlyClick(599, 5000)], [true, true, true, true]);
+  assert.equal(earlyClick(600, 600), false);
+  assert.equal(earlyClick(5000, 1), true, 'a first click on a window without focus only brings it forward');
 });
 
 test('sentences', () => {

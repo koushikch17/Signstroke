@@ -8,12 +8,16 @@ import Carbon.HIToolbox
 var bad = 0
 func check(_ name: String, _ ok: Bool, _ got: String = "") { if !ok { bad += 1 }; print("\(ok ? "ok  " : "FAIL") \(name)\(got.isEmpty ? "" : ": " + got)") }
 
+var hang = 0.0                                               // our own window freezes for this long when the next key arrives, as a busy app does
 /// Lets our own window live while we wait.
 @MainActor func wait(_ seconds: Double, until done: () -> Bool = { false }) {
   let end = Date().addingTimeInterval(seconds)
   let application = NSApplication.shared
   while Date() < end && !done() {
-    if let e = application.nextEvent(matching: .any, until: Date().addingTimeInterval(0.03), inMode: .default, dequeue: true) { application.sendEvent(e) }
+    if let e = application.nextEvent(matching: .any, until: Date().addingTimeInterval(0.03), inMode: .default, dequeue: true) {
+      if hang > 0 && e.type == .keyDown { let s = hang; hang = 0; Thread.sleep(forTimeInterval: s) }
+      application.sendEvent(e)
+    }
   }
 }
 
@@ -95,6 +99,16 @@ open(["-a", "Finder"]); wait(8, until: { isFront("com.apple.finder") }); wait(0.
 got = insert("insert", 1, "WRONG"); check("another app in front: nothing is typed", got == "inserted 1 moved" && text(field) == short + long, got)
 got = insert("return", 1, "Back again."); check("after a review: TextEdit comes back and gets the text", got == "inserted 1 ok", got); wait(0.5)
 check("TextEdit holds it once", text(field) == short + long + "Back again." && isFront("com.apple.TextEdit"))
+// Type it pressed with Enter: the text waits until the key is up, else a held Enter goes into the other app
+func enter(_ down: Bool) { CGEvent(keyboardEventSource: CGEventSource(stateID: .hidSystemState), virtualKey: 36, keyDown: down)?.post(tap: .cghidEventTap) }
+open(["-a", "Finder"]); wait(8, until: { isFront("com.apple.finder") }); wait(0.5)
+enter(true); wait(0.1); send("return 1 \(Data(" Enter.".utf8).base64EncodedString())"); let early = next(0.8); enter(false)
+got = early == "nothing" ? next(15) : early
+check("Enter still held: it waits, and then types", early == "nothing" && got == "inserted 1 ok", "\(early), \(got)"); wait(0.5)
+check("TextEdit holds that once, with no empty line", text(field) == short + long + "Back again. Enter.", "\(text(field).count) characters")
+open(["-a", "Finder"]); wait(8, until: { isFront("com.apple.finder") }); wait(0.5)
+enter(true); wait(0.1); got = insert("return", 1, "WRONG"); enter(false)
+check("Enter held for too long: nothing is typed", got == "inserted 1 modifier" && text(field) == short + long + "Back again. Enter.", got)
 send("idle")
 
 open(["-a", "Terminal"]); wait(15, until: { isFront("com.apple.Terminal") && focused() != nil }); wait(1)
@@ -120,8 +134,19 @@ wait(0.8)
 let held = plain.stringValue.count, secure = IsSecureEventInputEnabled()
 let story = got + ", answer after " + String(answeredMs) + " ms, text there: " + (arrived ? "yes" : "no") + " after " + String(seenMs) + " ms, at the end " + String(held) + " of 6 characters, secure input " + (secure ? "on" : "off")
 check("an ordinary box in the same window gets the text, once", got == "inserted 4 ok" && plain.stringValue == "Hello.", story)
+// The same with an app that is stuck when the keys arrive. Probably the "partial:0" of 31 December: the times in that log fit a window that was stuck for about 1.2 s, and the helper waited only 0.7 s.
+plain.stringValue = ""; send("idle"); send("begin"); _ = next(); wait(0.5); hang = 1.5
+got = insert("insert", 5, "Hello."); wait(0.5)
+check("an app that is stuck for 1.5 s: the text is there once, and the helper knows it", got == "inserted 5 ok" && plain.stringValue == "Hello.", "\(got), \(plain.stringValue.count) of 6 characters")
+let two = "This one is longer than one piece of sixteen."
+plain.stringValue = ""; send("idle"); send("begin"); _ = next(); wait(0.5); hang = 1.5
+got = insert("insert", 6, two); wait(0.5)
+check("stuck in the middle of a longer text: all of it is there, once", got == "inserted 6 ok" && plain.stringValue == two, "\(got), \(plain.stringValue.count) of \(two.count) characters")
+plain.stringValue = ""; send("idle"); send("begin"); _ = next(); wait(0.5); hang = 7
+got = insert("insert", 7, "Hello."); wait(1)
+check("stuck for 7 s: the helper says that nobody knows, and sends it only once", got == "inserted 7 partial:0" && plain.stringValue == "Hello.", "\(got), \(plain.stringValue.count) of 6 characters")
 send("idle"); send("begin"); _ = next(); window.makeFirstResponder(secret); wait(0.5)
-got = insert("insert", 5, "WRONG"); check("the focus moved to the password box: nothing is typed", got != "inserted 5 ok" && !got.contains("partial") && secret.stringValue.isEmpty, got)
+got = insert("insert", 8, "WRONG"); check("the focus moved to the password box: nothing is typed", got != "inserted 8 ok" && !got.contains("partial") && secret.stringValue.isEmpty, got)
 
 toHelper.fileHandleForWriting.closeFile(); wait(5, until: { !helper.isRunning }); check("the helper ends with us", !helper.isRunning)
 if helper.isRunning { helper.terminate() }

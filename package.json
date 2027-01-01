@@ -1,7 +1,7 @@
 {
   "name": "signstroke",
   "productName": "Signstroke",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "private": true,
   "type": "module",
   "main": "dist/main/index.cjs",
@@ -43,7 +43,7 @@
     "directories": { "output": "release" },
     "files": ["dist/**", "!**/*.map", "package.json"],
     "extraResources": [{ "from": "THIRD_PARTY_NOTICES", "to": "THIRD_PARTY_NOTICES" }],
-    "win": { "target": ["nsis", "zip"], "icon": "tools/icon.png", "extraResources": [{ "from": "native/bin/keys.exe", "to": "keys.exe" }] },
+    "win": { "target": ["nsis", "zip"], "icon": "tools/icon.ico", "extraResources": [{ "from": "native/bin/keys.exe", "to": "keys.exe" }] },
     "mac": {
       "target": "dir", "icon": "tools/icon.png", "identity": null, "category": "public.app-category.utilities",
       "extraResources": [{ "from": "native/bin/keys", "to": "keys" }],

@@ -1,5 +1,5 @@
-# Compiles and checks the Mac test version. Only for branch "mac", or started by hand. Uses no secret and never calls our server or Sign-Speak:
-# the packaged app holds the real address, but here it only opens its pages (--smoke), and the app tests talk to the fake server on this machine.
+# Compiles and checks the Mac version. Only for branch "mac", or started by hand. Uses no secret and never calls our server or Sign-Speak:
+# the packaged app holds the real address, but test/mac/zip.mjs sends that name to a fake server on this machine, and the app tests use the fake server too.
 name: Mac check
 
 on:
@@ -17,7 +17,7 @@ jobs:
       matrix:
         os: [macos-26, macos-15] # both Apple silicon
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,6 +53,11 @@ jobs:
       - name: Server tests
         if: ${{ !cancelled() }}
         run: npm run test:server
+      - name: The words tests again, with the words of a Mac
+        if: ${{ !cancelled() }}
+        env:
+          SIGNSTROKE_MAC: 'yes'
+        run: npm test
       - name: Build
         id: build
         if: ${{ !cancelled() }}
@@ -61,7 +66,7 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: npm start -- --smoke
-      # Also after a failed test: the friend can try the app, and the run stays red.
+      # Also after a failed test, so that the app can be looked at. The run stays red.
       - name: Package for Apple silicon, signed for this copy only
         id: package
         if: ${{ !cancelled() && steps.helper.outcome == 'success' && steps.build.outcome == 'success' }}
@@ -74,7 +79,7 @@ jobs:
           grep -qF "https://signstroke-theta.vercel.app" dist/main/index.cjs
           "$app/Contents/MacOS/Signstroke" --smoke
           mkdir release/upload
-          ditto -c -k --keepParent "$app" release/upload/Signstroke-mac-real-arm64.zip
+          ditto -c -k --keepParent "$app" "release/upload/Signstroke-$(node -p 'require("./package.json").version')-mac-arm64.zip"
           cd release/upload
           shasum -a 256 -- *.zip | tee SHA256SUMS.txt
       # Sign-Speak keys start with s8k_. grep: 0 is found, 1 is not found, more is a fault.
@@ -88,7 +93,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && steps.nokey.outcome == 'success' }}
         with:
-          name: signstroke-mac-real-${{ matrix.os }}
+          name: signstroke-mac-${{ matrix.os }}
           path: release/upload/
           if-no-files-found: error
           retention-days: 14
@@ -96,15 +101,29 @@ jobs:
       - name: The recorder, with a made-up camera, and our server's own check of the clips
         if: ${{ !cancelled() }}
         timeout-minutes: 6
-        run: node test/unit/desktop/capture-harness/run.mjs first endings limit
+        run: node test/unit/desktop/capture-harness/run.mjs first endings limit notices
       - name: The whole app, with a made-up camera, helper and server
         if: ${{ !cancelled() }}
         timeout-minutes: 8
-        run: node test/unit/desktop/shell-harness/run.mjs scenarios-typed scenarios-review first-run start-again limit-key basics
+        run: node test/unit/desktop/shell-harness/run.mjs scenarios-typed scenarios-review first-run start-again limit-key basics slow-review review-enter camera-question
       # fn is pressed by program: no finger.
       - name: Real typing in TextEdit, and none in a password box
         if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: |
           swiftc -swift-version 5 test/mac/typing.swift -o native/bin/typing
-          ./native/bin/typing
+          ./native/bin/typing "$(ls -d "$PWD"/release/mac*/Signstroke.app)/Contents/Resources/keys"
+      # Last: it answers macOS's own questions and changes /etc/hosts on this machine, which is thrown away afterwards.
+      - name: The final zip, used as a judge would
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        timeout-minutes: 10
+        run: |
+          swiftc -swift-version 5 test/mac/desk.swift -o native/bin/desk
+          node test/mac/zip.mjs release/upload/*.zip native/bin/desk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: pictures-${{ matrix.os }}
+          path: release/shots/
+          if-no-files-found: ignore
+          retention-days: 3

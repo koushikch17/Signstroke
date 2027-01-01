@@ -36,8 +36,8 @@ test('unknown settings are not consent', () => {
   assert.equal(consentGiven({ trigger: 'win', consentAt: '2026-12-31T00:00:00.000Z', startAtLogin: false }), true);
 });
 test('the README quotes the consent text exactly as the app shows it', () => {
-  assert.ok(readFileSync('README.md', 'utf8').includes(`> ${WORDS.welcome.consent}\n`));
+  assert.ok(readFileSync('README.md', 'utf8').includes(`> ${WORDS.welcome.consent.replace('on this Mac', 'on this PC')}\n`));
 });
 test('the practice box names the key that starts it', () => {
-  assert.ok(WORDS.welcome.practiceHint('win').includes('double-press Windows')); assert.ok(WORDS.welcome.practiceHint('space').includes('double-press Space'));
+  assert.ok(WORDS.welcome.practiceHint('win').includes(`double-press ${process.env.SIGNSTROKE_MAC === 'yes' ? 'fn' : 'Windows'}`)); assert.ok(WORDS.welcome.practiceHint('space').includes('double-press Space'));
 });

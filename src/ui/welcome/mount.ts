@@ -37,7 +37,7 @@ export function mountWelcome(root: HTMLElement, props: WelcomeProps, extras?: We
   // ----- Consent -----
   const consent = make('section', 'card consent'), words = make('p', 'words'), choices = make('div', 'choices');
   // After "I agree" the window stays and says what comes next. A window that only closes looks like a crash.
-  const ready = make('div', 'ready'), readyHeading = make('h2', '', W.readyHeading), readyWords = make('p'); readyHeading.tabIndex = -1; ready.append(readyHeading, readyWords);
+  const ready = make('div', 'ready'), readyHeading = make('h2', '', W.readyHeading), readyWords = make('p'); readyHeading.tabIndex = -1; ready.append(readyHeading, readyWords, ...W.macSteps.map(s => make('p', '', s)));
   words.id = 'consent-words';
   words.append(...sentences(W.consent).map(s => make('span', '', s)));
   consent.append(ready, words, choices);

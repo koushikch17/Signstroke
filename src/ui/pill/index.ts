@@ -30,11 +30,12 @@ text.setAttribute('role', 'status'); text.ariaLive = 'polite';
 side.append(text, label, detail, buttons); pill.append(sign, hands, mirror, side); root().append(pill);
 
 const model: Model = { state: 'idle', trigger: LIMITS.defaultTrigger, sample: false, secondsLeft: null, timeLeft: null, framing: false };
-let shown = '';
+let shown = '', offered = '', offeredAt = 0;
 function render(): void {
   const v = view(model), key = JSON.stringify(v);
   if (key === shown) return; // frames arrive 8 times a second: do not make a screen reader repeat itself
   shown = key;
+  const offer = v.actions.join(); if (offer !== offered) { offered = offer; offeredAt = performance.now(); }
   pill.dataset.sign = v.sign; pill.hidden = !v.text;
   if (text.textContent !== v.text) text.textContent = v.text;
   label.textContent = v.label; label.hidden = !v.label;
@@ -44,7 +45,10 @@ function render(): void {
   buttons.replaceChildren(...v.actions.map(action => {
     const b = make('button', 'button');
     b.type = 'button'; b.textContent = WORDS.actions[action];
-    b.addEventListener('click', () => quiet(signstroke.call('notice:action', { action })));
+    b.addEventListener('click', e => {
+      if (action !== 'cancel' && e.timeStamp - offeredAt < 600) return; // it was meant for what stood here before
+      quiet(signstroke.call('notice:action', { action }));
+    });
     return b;
   }));
 }

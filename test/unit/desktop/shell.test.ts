@@ -14,7 +14,8 @@ import { initial, type Deps, type Effect } from '../../../src/main/machine.ts';
 import { insideFolder, loadManifest, loadReply, readReply } from '../../../src/main/samples.ts';
 import { ServiceAborted, ServiceFailure, type Service } from '../../../src/main/service.ts';
 import { createSettingsFile, createTokenStore, parseSettings } from '../../../src/main/store.ts';
-import { iconPixels, trayTemplate } from '../../../src/main/tray.ts';
+import { TRAY_PNG } from '../../../src/main/icon.ts';
+import { trayTemplate } from '../../../src/main/tray.ts';
 
 const NOW = Date.parse('2026-12-31T09:00:00Z'), SECRET = 'an invented private sentence';
 const FACTS: CaptureFacts = { durationSec: 3, signingSec: 2, handsSeen: 1, cutAtEnd: false, tracked: true };
@@ -257,5 +258,5 @@ test('tray: words, what is offered, and what a click sends', () => {
   for (const l of [WORDS.tray.start, WORDS.tray.copyLast, WORDS.tray.startAtLogin, WORDS.tray.withdraw, WORDS.tray.open, WORDS.tray.quit]) click(l);
   assert.deepEqual(sent, [{ type: 'hotkey' }, { type: 'tray', item: 'copy_last' }, { type: 'settings:set', patch: { startAtLogin: true } }, { type: 'settings:set', patch: { consentAt: null } }]);
   assert.deepEqual(opened, ['open', 'quit']);
-  assert.equal(iconPixels(16).length, 16 * 16 * 4); assert.ok(iconPixels(32).some(x => x > 0));
+  assert.ok([1, 2].every(n => TRAY_PNG.some(p => p.scaleFactor === n))); for (const p of TRAY_PNG) assert.equal(Buffer.from(p.png, 'base64').readUInt32BE(16), 16 * p.scaleFactor); // the width stands in the PNG's head
 });

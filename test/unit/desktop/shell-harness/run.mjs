@@ -8,15 +8,15 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/pr
 import { createServer, ServerResponse } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { startFake } from '../../../../tools/fake-server.mjs';
 import { fromIris } from '../../../../contracts/iris.ts';
 import { CLIPS, film } from '../../../e2e/clips.mjs';
 
 const AT_ONCE = 2, PART_MS = 90_000, QUIT_MS = 1_500; // the app gives itself 1 s, the rest is Windows ending the process
-const WAITS = ['limit-own', 'limit-key', 'limit-held', 'backstop', 'slow', 'hung-stop']; // real waiting time, hardly any work
+const WAITS = ['limit-own', 'limit-key', 'limit-held', 'backstop', 'slow', 'hung-stop', 'camera-question']; // real waiting time, hardly any work
 const EXPECTED = { broken: /^review did not open: \w+\s*$/ }; // lines that the app has to write in this part
-const PARTS = [...WAITS, 'hung', 'kill', 'broken', 'reloads', 'review', 'scenarios-typed', 'scenarios-review', 'practice', 'withdrawn', 'offline', 'stops', 'shipped-samples', 'samples', 'basics', 'first-run', 'start-again', 'smoke', 'real-tracker', 'quit-recording', 'quit-translating']; // longest first
+const PARTS = [...WAITS, 'hung', 'kill', 'broken', 'reloads', 'review', 'slow-review', 'review-enter', 'scenarios-typed', 'scenarios-review', 'practice', 'withdrawn', 'offline', 'stops', 'shipped-samples', 'samples', 'basics', 'first-run', 'start-again', 'smoke', 'real-tracker', 'quit-recording', 'quit-translating']; // longest first
 const WORK_MS = { offline: 2_500, 'quit-translating': 20_000 }; // how long the server says "working". The others: 300 ms. Slow is always its real 12 s
 const began = Date.now(), here = import.meta.dirname, args = process.argv.slice(2).filter(a => !a.startsWith('--')), shots = process.argv.find(a => a.startsWith('--shots='))?.slice(8);
 const wanted = !args.length || args.includes('all') ? PARTS : args;
@@ -52,9 +52,9 @@ async function leftovers(dir) {
 execFileSync(process.execPath, ['tools/build.mjs'], { stdio: ['ignore', 'ignore', 'inherit'] });
 const temp = await mkdtemp(join(tmpdir(), 'signstroke-shell-')), base = join(temp, 'base');
 for (const d of ['ui', 'preload', 'main']) await cp(join('dist', d), join(base, d), { recursive: true });
-await build({ bundle: true, logLevel: 'warning', platform: 'node', format: 'cjs', target: 'node24', external: ['electron'], entryPoints: [join(here, 'main.ts')], outfile: join(base, 'harness/main.cjs') });
+await build({ bundle: true, logLevel: 'warning', platform: 'node', format: 'cjs', target: 'node24', external: ['electron'], entryPoints: [join(here, 'main.ts')], outfile: join(base, 'harness/main.cjs'), define: { BUILT_FOR_MAC: String(process.platform === 'darwin') } });
 const hands = join(here, '../capture-harness/fake-hands.ts');
-await build({ bundle: true, logLevel: 'warning', platform: 'browser', external: ['/fonts/*'], format: 'esm', target: 'chrome156', entryPoints: ['src/ui/pill/index.ts'], outdir: join(temp, 'pill'), plugins: [{
+await build({ bundle: true, logLevel: 'warning', platform: 'browser', external: ['/fonts/*'], format: 'esm', target: 'chrome156', entryPoints: ['src/ui/pill/index.ts'], outdir: join(temp, 'pill'), define: { BUILT_FOR_MAC: String(process.platform === 'darwin') }, plugins: [{
   name: 'fake-hands', setup(b) { b.onResolve({ filter: /\/hands\/index\.ts$/ }, () => ({ path: hands })); },
 }] });
 if (shots) await mkdir(shots, { recursive: true });
@@ -109,9 +109,11 @@ async function smoke(report, dir) {
   const direct = await start(electron, [join(dir, 'dist/main/index.cjs'), '--smoke', `--user-data-dir=${join(dir, 'smoke-profile')}`]); report('--smoke: four lines, exit 0', good(direct), good(direct) ? '' : direct);
   const viaStart = await start(process.execPath, ['tools/start.mjs', '--smoke', `--user-data-dir=${join(dir, 'smoke-start-profile')}`], { env: { ...env, ELECTRON_RUN_AS_NODE: '1' } }); report('tools/start.mjs --smoke with ELECTRON_RUN_AS_NODE=1: the same', good(viaStart), good(viaStart) ? '' : viaStart);
 }
+/** Our own icon, moving: the film that test/mac/zip.mjs uses, with these replies. --clips=hand,hand-serious needs no ffmpeg. */
+const HAND = { hand: 'normal', 'hand-serious': 'serious' };
 async function clips(report, dir) {
   const real = Boolean(flag('api')), times = Number(flag('times') ?? 1);
-  for (const id of (flag('clips') ?? Object.keys(CLIPS).join()).split(',')) await app('clips', `clip-${id}`, dir, report, { real, ...film(id, dir, { times, real }) });
+  for (const id of (flag('clips') ?? Object.keys(CLIPS).join()).split(',')) await app('clips', `clip-${id}`, dir, report, { real, ...(HAND[id] ? { replies: { [id]: await fixture(HAND[id]) }, plan: { id, camera: resolve('test/mac/hand.mjpeg'), meant: 'the hand of our icon', recordMs: 2_500, times, real } } : film(id, dir, { times, real })) });
 }
 async function run(part) {
   const from = Date.now(), dir = join(temp, part), lines = [];

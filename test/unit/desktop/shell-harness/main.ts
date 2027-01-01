@@ -17,9 +17,9 @@ import oneBlock from '../../../../contracts/fixtures/one_block.json';
 import { cleanText, decide } from '../../../../src/gate/index.ts';
 import { handleText } from '../../../../src/main/guards.ts';
 import { loadManifest, loadReply } from '../../../../src/main/samples.ts';
-import { iconPixels } from '../../../../src/main/tray.ts';
+import { TRAY_PNG } from '../../../../src/main/icon.ts';
 import {
-  alive, approve, arrived, boot, cameraFreed, check, clipShown, control, copied, crash, desk, edit, ended, fronted, hang, js, keys, lock, openedLinks, pageBack, pidOf, pillButtons, pillClick, pillSays, pillText, places, plan, quit, readyAgain, record, report,
+  alive, approve, arrived, boot, macCamera, cameraFreed, check, clipShown, control, copied, crash, desk, edit, ended, fronted, hang, js, keys, lock, openedLinks, pageBack, pidOf, pillButtons, pillClick, pillSays, pillText, places, plan, quit, readyAgain, record, report,
   reviewClick, reviewEnglish, reviewGone, reviewHas, reviewJs, reviewOpen, reviewSays, running, scenario, shot, sign, sleep, state, titleBarClose, tracksEnded, trayClick, until, told,
 } from './kit.ts';
 
@@ -114,6 +114,21 @@ const PARTS: Record<string, () => Promise<void>> = {
     check('emergency: the review says we contact nobody', await reviewJs<string>(`return root.querySelector('#why').textContent`) === WORDS.why.emergency); await shot('review', 'review-emergency');
     await reviewClick(R.discard); await pillSays('emergency: discarded', N.discarded, []); await reviewGone(); typedExactly('emergency: nothing typed');
     await scenario('normal'); await readyAgain('all of them');
+  },
+  /** A PC so busy that building the page takes longer than the time in which clicks are ignored. In 0.1.1 the early click typed the message. */
+  async 'slow-review'() {
+    await boot(); app.on('browser-window-created', (_e, w) => { w.webContents.once('dom-ready', () => { if (!w.webContents.getURL().includes('/review/')) return; w.webContents.debugger.attach('1.3'); void w.webContents.debugger.sendCommand('Emulation.setCPUThrottlingRate', { rate: 4 }); }); });
+    for (const n of [1, 2, 3]) {
+      await scenario('serious'); await sign(); await reviewOpen(); await until('both clicks', () => js<boolean>('review', 'window.early === true && window.held === true'));
+      check(`slow page ${n}: a click before it was seen, and one that came late, do nothing`, state() === 'review'); typedExactly(`slow page ${n}: nothing typed`);
+      await reviewClick(R.type); await pillSays(`slow page ${n}: Type it works`, SENT, ['check_last']); await reviewGone(); typedExactly(`slow page ${n}: typed once`, `return: ${words(serious).text}`);
+    }
+  },
+  /** Enter held on a button must not go on in his app, so it presses when it comes up. */
+  async 'review-enter'() {
+    await boot(); await scenario('serious'); await sign(); await reviewOpen(); await sleep(1_300); const key = (type: string, repeat = false): Promise<void> => reviewJs(`const b = [...root.querySelectorAll('button')].find(b => b.textContent === ${JSON.stringify(R.type)}); b.focus(); b.dispatchEvent(new KeyboardEvent('${type}', { key: 'Enter', repeat: ${repeat}, bubbles: true, composed: true, cancelable: true }))`);
+    await key('keydown'); await sleep(200); await key('keydown', true); await sleep(200); check('Enter held on Type it: nothing yet', state() === 'review'); typedExactly('Enter held: nothing typed');
+    approve(await reviewEnglish()); await key('keyup'); await pillSays('Enter let go: typed', SENT, ['check_last']); await reviewGone(); typedExactly('Enter let go: typed once', `return: ${words(serious).text}`);
   },
   async slow() {
     await boot(); await scenario('slow'); await sign(); const from = Date.now();
@@ -319,15 +334,23 @@ const PARTS: Record<string, () => Promise<void>> = {
     trayClick(WORDS.tray.checkLast); await reviewOpen(); await scenario('normal'); const before = await posts(); trayClick(WORDS.tray.withdraw); await sleep(100); check('withdrawn: the sent message stays open', state() === 'review'); check('the waiting clip is gone', running.ctx().clip === null);
     await reviewClick(R.close); await reviewGone(); await sleep(800); check('after Close: no upload, nothing offered', await posts() === before && state() === 'idle' && !running.window('pill')?.isVisible(), state()); typedExactly('nothing typed');
   },
+  /** macOS asks its own question about the camera right after the consent, and he needs 12 s to answer. The camera has 10 s to start, and they begin after the answer. */
+  async 'camera-question'() {
+    macCamera.on = true; macCamera.waitMs = 12_000; await boot({ consent: false }); await until('welcome', () => running.window('welcome')?.isVisible());
+    await js('welcome', `[...document.querySelectorAll('button')].find(b => b.textContent === ${JSON.stringify(WORDS.welcome.agree)}).click(); void 0`); await until('consent', () => running.ctx().settings.consentAt !== null);
+    const from = Date.now(); keys.press(); await until('get ready', () => state() === 'preparing'); await sleep(11_000); check('the question is still open: it waits, and says nothing wrong', state() === 'preparing' && macCamera.asked === 0, await pillText());
+    await until('recording', () => state() === 'recording', 9_000); check('answered after 12 s: it records, and macOS was asked before the first recording', macCamera.asked >= 1, { ms: Date.now() - from, asked: macCamera.asked });
+    await sleep(900); keys.tap(); await pillSays('and the message is sent', SENT, ['check_last']);
+  },
   async 'first-run'() {
     await boot({ consent: false }); await until('welcome', () => running.window('welcome')?.isVisible()); check('first run: welcome opens by itself, in front', fronted.join() === 'welcome');
     keys.press(); await sleep(400); check('a start before consent does nothing', state() === 'idle' && await js('pill', `cams.length`) === 0);
     const agree = `[...document.querySelectorAll('button')].find(b => b.textContent === ${JSON.stringify(WORDS.welcome.agree)}).click(); void 0`;
     const ready = `(() => { const r = document.querySelector('.ready'); return r.hidden ? '' : r.textContent; })()`; check('before I agree: it does not say ready', await js('welcome', ready) === '');
-    const before = Date.now(); await js('welcome', agree); await until('ready', async () => await js('welcome', ready) !== ''); check('I agree: the window stays and says what comes next', running.window('welcome')?.isVisible() === true && await js('welcome', ready) === WORDS.welcome.readyHeading + WORDS.welcome.ready('win') && told.length === 0);
+    const before = Date.now(); await js('welcome', agree); await until('ready', async () => await js('welcome', ready) !== ''); check('I agree: the window stays and says what comes next', running.window('welcome')?.isVisible() === true && await js('welcome', ready) === WORDS.welcome.readyHeading + WORDS.welcome.ready('win') + WORDS.welcome.macSteps.join('') && told.length === 0);
     check('I agree: the focus is on the new words, not on a button', await js('welcome', `document.activeElement.textContent`) === WORDS.welcome.readyHeading);
     const at = running.ctx().settings.consentAt, given = at === null ? NaN : Date.parse(at), after = Date.now(); check('I agree: there is a time', Number.isFinite(given)); check('I agree: the time is ours, from this click', given >= before && given <= after, { msAfterClick: given - before, msUntilLooked: after - before });
-    await js('welcome', `window.signstroke.call('settings:set', { trigger: 'space' }).then(() => { window.dispatchEvent(new Event('focus')); })`); await until('the other key', async () => await js('welcome', ready) === WORDS.welcome.readyHeading + WORDS.welcome.ready('space')); check('the ready words follow the shortcut', true);
+    await js('welcome', `window.signstroke.call('settings:set', { trigger: 'space' }).then(() => { window.dispatchEvent(new Event('focus')); })`); await until('the other key', async () => await js('welcome', ready) === WORDS.welcome.readyHeading + WORDS.welcome.ready('space') + WORDS.welcome.macSteps.join('')); check('the ready words follow the shortcut', true);
     running.window('welcome')?.close(); await until('welcome to close', () => running.window('welcome') === null); check('closed: Windows says once that it still runs', told.join() === `${WORDS.welcome.stillRunning}. ${WORDS.welcome.stillRunningHow('space')}`, told);
     running.openWelcome(); await until('welcome again', () => running.window('welcome')?.isVisible()); check('opened again: still ready', await js('welcome', ready) !== ''); await js('welcome', `window.signstroke.call('settings:set', { trigger: 'win' })`); running.window('welcome')?.close(); await until('welcome to close again', () => running.window('welcome') === null); check('closed again: no second message', told.length === 1);
     const saved = (JSON.parse(readFileSync(join(plan.userData, 'settings.json'), 'utf8')) as { consentAt: unknown }).consentAt; check('I agree: it is in the file, the same time, after the window was closed twice', at !== null && saved === at, { inFile: typeof saved === 'string' ? 'yes' : 'no', msApart: typeof saved === 'string' ? Date.parse(saved) - given : null });
@@ -365,10 +388,10 @@ const PARTS: Record<string, () => Promise<void>> = {
     // token, tray, pill
     await sign(); await pillSays('a normal message', SENT, ['check_last']); if (!MAC) { await until('the token file', () => readdirSync(plan.userData).includes('token')); check('the token is on disk, encrypted', !readFileSync(join(plan.userData, 'token'), 'utf8').includes('expires')); }
     const menu = Menu.buildFromTemplate(running.tray()); check('the tray menu builds without samples', menu.items.length > 10 && menu.items.find(i => i.label === WORDS.tray.sample)?.visible === false);
-    const icon = nativeImage.createFromBitmap(iconPixels(32), { width: 32, height: 32 }); check('the tray icon is a picture', !icon.isEmpty()); writeFileSync(join(plan.out, 'tray-icon.png'), icon.resize({ width: 128 }).toPNG());
+    const icon = nativeImage.createFromDataURL(`data:image/png;base64,${TRAY_PNG.at(-1)?.png ?? ''}`); check('the tray icon is a picture', !icon.isEmpty() && icon.getSize().width === 32); writeFileSync(join(plan.out, 'tray-icon.png'), icon.resize({ width: 128 }).toPNG());
     check('the pill is put at the top centre of the screen with the pointer', places.length > 0 && places.every(p => p.right), places.at(-1));
     check('the pill cannot take the focus', running.window('pill')?.isFocusable() === false);
-    await pillSays('its notice is on', SENT); const spot = await js<{ x: number; y: number }>('pill', `(() => { const r = document.querySelector('button').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()`);
+    await pillSays('its notice is on', SENT); await sleep(700); /* a new button ignores clicks for 0.6 s */ const spot = await js<{ x: number; y: number }>('pill', `(() => { const r = document.querySelector('button').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()`);
     const page = running.window('pill')?.webContents as WebContents; for (const type of ['mouseDown', 'mouseUp'] as const) page.sendInputEvent({ type, ...spot, button: 'left', clickCount: 1 });
     await until('Check last after a mouse click', () => state() === 'review'); check('a mouse click reaches a pill button', true); await until('its page', () => reviewJs<boolean>(`return Boolean(root?.querySelector('h1'))`)); await reviewClick(R.close); await reviewGone();
 

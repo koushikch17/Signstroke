@@ -1,6 +1,6 @@
 import { LIMITS } from '../../contracts/limits.ts';
 import type { CaptureError, Clip, HandFrame, StopReason } from '../../contracts/types.ts';
-import { prepareHands, watchHands, type Watcher } from './hands.ts';
+import { prepareHands, warmHands, watchHands, type Watcher } from './hands.ts';
 import type { CaptureOptions, RunningCapture } from './index.ts';
 import { newRecorder } from './recorder.ts';
 import { remux } from './remux.ts';
@@ -37,7 +37,9 @@ export async function startCamera(options: CaptureOptions): Promise<RunningCaptu
     video.play().catch(() => { /* the picture check notices */ });
     await waitForPicture(video, track, alive);
     options.onStream?.(stream);
-    await handsReady; // before the first recorded picture, see hands.ts
+    const ready = await handsReady; // before the first recorded picture, see hands.ts
+    alive();
+    if (ready) await warmHands(video);
     alive();
     if (track.readyState === 'ended') throw fail('no_camera');
     return await record(options, stream, track, video, release);

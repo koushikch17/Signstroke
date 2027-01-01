@@ -1,4 +1,4 @@
-// A FIRST TEST VERSION. GitHub's Macs compile and start it. No person has pressed fn or used a camera with it yet. See MAC_TEST.md.
+// GitHub's Macs compile, start and test it. No person has pressed fn or used a camera with it yet. See MAC_TEST.md.
 //
 // The Mac twin of keys.cs: keyboard shortcut, target app, typing. Build with: npm run build:helper
 // Start: keys win|space <process id of Signstroke> [test]. "win" means double fn here. "test": accept injected keys (tests only).
@@ -9,7 +9,7 @@
 // The meaning of each line is in the top comment of keys.cs. What is different on a Mac:
 // - <number> is our own number for a window, never 0. 0 means: no target. There is nothing like "elevated".
 // - The keyboard is only listened to, never changed. So the second Space, or Esc, also reaches the app in front.
-// - ok means that macOS took the keys. If the text field can count its characters and the count did not change, the answer is partial:0.
+// - ok means that macOS took the keys. If the text field can count its characters and the count did not change, the answer is partial:0. The same when the app is stuck and the field gives no answer until 4.5 s have passed.
 // - In doubt nothing is typed: no permission, no focused text field, another field or app in front, a password field, or secure input is on.
 // Error output: fixed words only. Never text, window titles, app names or keys.
 import AppKit
@@ -182,6 +182,8 @@ final class Keys {
     guard let field = t.field else { note("the app does not say which text field is focused"); return "blocked" }
     let ax = AXUIElementCreateApplication(t.pid)
     guard let focused = element(ax, kAXFocusedUIElementAttribute) else { note("the focused field is not known any more"); return "blocked" }
+    let window = ask(ax, kAXFocusedWindowAttribute)
+    if window.error == .cannotComplete { note("the app does not answer"); return "blocked" } // stuck, not moved
     if !CFEqual(focused, field) || !same(element(ax, kAXFocusedWindowAttribute), t.window) { return "moved" }
     if IsSecureEventInputEnabled() { note("secure input is on"); return "password" }
     return nil
@@ -192,7 +194,12 @@ final class Keys {
     guard let t = target, let app = NSRunningApplication(processIdentifier: t.pid), !app.isTerminated else { return "gone" }
     if let w = t.window, ask(w, kAXRoleAttribute).error == .invalidUIElement { return "gone" }
     guard AXIsProcessTrusted() else { note("no Accessibility permission, so nothing was typed"); return "blocked" } // without it the keys would vanish and nobody would know
-    if back { raise(t); while spent() < 1200 && elsewhere(t) != nil { usleep(30_000) } }
+    if back {
+      let held = spent()                                     // Type it pressed with Enter: a key that is still down would go on in the other app
+      while CGEventSource.keyState(.combinedSessionState, key: 36) || CGEventSource.keyState(.combinedSessionState, key: 76) { if spent() - held > 1500 { return "modifier" }; usleep(20_000) }
+      let from = spent(); limit += from - held
+      raise(t); while spent() - from < 1200 && elsewhere(t) != nil { usleep(30_000) }
+    }
     if let why = elsewhere(t) { return why }
     guard let field = t.field else { return "blocked" }
     if let why = refuse(field) { return why }
@@ -213,7 +220,9 @@ final class Keys {
         if spent() - from > 1000 { return ended("modifier") }
         usleep(20_000)
       }
-      if let why = elsewhere(t) { return ended(why) }
+      var why = elsewhere(t)
+      while given >= 0 && why == "blocked" && spent() < limit { usleep(50_000); why = elsewhere(t) } // the app is stuck in the middle of our text: wait, else he gets half a sentence
+      if let w = why { return ended(w) }
       if spent() >= limit { return ended("blocked") }
       var n = min(16, units.count - i)
       if i + n < units.count && UTF16.isLeadSurrogate(units[i + n - 1]) { n -= 1 } // an emoji is never cut in half
@@ -228,8 +237,19 @@ final class Keys {
       usleep(10_000)
     }
     if let b = before {
-      let from = spent()
-      while (count(field) ?? b) == b { if spent() - from > 700 { note("macOS took the keys, but the field did not change"); return "partial:0" }; usleep(50_000) }
+      var from = spent()
+      while true {
+        let (error, value) = ask(field, kAXNumberOfCharactersAttribute)
+        if let c = (value as? NSNumber)?.intValue, c != b { break }
+        // The app is stuck: the keys wait there and arrive when it goes on, so the 0.7 s begin then. src/main/helper.ts gives up at 5 s plus 40 ms a character.
+        let stuck = error == .cannotComplete
+        if stuck { from = spent() }
+        if spent() - from > 700 || spent() > 4500 + 20 * units.count {
+          note(stuck ? "macOS took the keys, but the app does not answer, so nobody knows if they arrived" : "macOS took the keys, but the field did not change")
+          return "partial:0"
+        }
+        usleep(50_000)
+      }
     } else { note("this field cannot confirm that the text arrived") }
     return "ok"
   }
@@ -386,10 +406,11 @@ if arguments.first == "check" { check() } else {
   DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main) { _ in Keys.fnWasDown = false; work.async { Keys.reset() } }
 
   askForPermissions()
-  if mayListen() && openTap() { note("keyboard on"); say("ready") } else {
-    note("no permission to hear the keyboard yet"); say("error hook")
+  // Both are needed: without Accessibility we could hear the keys, record, and then type nothing.
+  if AXIsProcessTrusted() && mayListen() && openTap() { note("keyboard on"); say("ready") } else {
+    note("no permission yet"); say("error access")
     Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { t in
-      if mayListen() && openTap() { t.invalidate(); note("keyboard on"); say("ready") }
+      if AXIsProcessTrusted() && mayListen() && openTap() { t.invalidate(); note("keyboard on"); say("ready") }
     }
   }
   let input = Thread {

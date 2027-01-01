@@ -1,7 +1,8 @@
 THIRD-PARTY NOTICES FOR SIGNSTROKE
 
 Signstroke itself is under the MIT License, see LICENSE in its repository.
-The app contains the parts below. We changed none of them.
+The app contains the parts below. We changed none of them,
+except the hand in part 8.
 
 1. Electron 45.8.3, with Chromium, Node.js and their parts
    MIT License and others. The installed app has the full texts beside
@@ -47,6 +48,12 @@ Our website (server/public/index.html) and the app's welcome window contain thes
    SIL Open Font License 1.1, text E below.
    Copyright 2021 The Onest Project Authors
    https://github.com/googlefonts/onest
+
+8. Hand model "generic-hand", from WebXR Input Profiles
+   MIT License, text F below. Copyright (c) 2019 Amazon
+   In the app only as a picture, the icon. The website has the model itself.
+   We posed, extended and lit it.
+   https://github.com/immersive-web/webxr-input-profiles
 
 ================================================================================
 A. MOZILLA PUBLIC LICENSE 2.0 (Mediabunny)
@@ -810,3 +817,29 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+================================================================================
+F. MIT LICENSE (hand model)
+================================================================================
+
+MIT License
+
+Copyright (c) 2019 Amazon
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is furnished
+to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice (including the next
+paragraph) shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS
+OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF
+OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

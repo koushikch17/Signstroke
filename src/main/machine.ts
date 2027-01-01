@@ -41,6 +41,8 @@ export interface Ctx {
   readonly helper: 'down' | 'up' | 'stopped';
   /** Windows refused the shortcut. Typing still works. */
   readonly noHook: boolean;
+  /** A Mac only: a permission is missing, so nothing can be typed. Goes with noHook. */
+  readonly noAccess: boolean;
   /** The shortcut stopped while something else was on screen: tell him when that ends, once. */
   readonly tellStopped: boolean;
   /** Last id this helper process gave, else 0. */
@@ -157,7 +159,7 @@ const FRESH = {
 } satisfies Partial<Ctx>;
 
 export function initial(o: { settings: Settings; recorded?: readonly SampleId[] }): Ctx {
-  return { ...FRESH, state: 'idle', run: 0, ended: false, settings: o.settings, recorded: o.recorded ?? [], helper: 'down', noHook: false, tellStopped: false, lastId: 0, begin: null, listenAt: null, retargets: 0, last: null, timers: {}, seq: 0 };
+  return { ...FRESH, state: 'idle', run: 0, ended: false, settings: o.settings, recorded: o.recorded ?? [], helper: 'down', noHook: false, noAccess: false, tellStopped: false, lastId: 0, begin: null, listenAt: null, retargets: 0, last: null, timers: {}, seq: 0 };
 }
 
 /** What the tray may offer now. */
@@ -218,7 +220,7 @@ class Machine {
       case 'quit': return this.quit();
       case 'helper:ready': return this.ready();
       case 'helper:exit': return this.exited(e.gaveUp);
-      case 'helper:error': return e.why === 'hook' ? this.hookFailed() : undefined;
+      case 'helper:error': return e.why === 'hook' || e.why === 'access' ? this.hookFailed(e.why === 'access') : undefined;
       case 'helper:listening': c.lastId = e.id; c.retargets = 0; c.listenAt = null; return this.listening(); // retargets: one for an older id is never answered
       case 'helper:target': return this.targeted(e);
       case 'helper:inserted': return s === 'typing' && c.wait === 'insert' && !c.practice && e.id === c.helperId ? this.typed(e.result) : undefined;
@@ -310,7 +312,7 @@ class Machine {
     const { c } = this;
     this.drop(); c.label = null;
     if (!tell || !c.tellStopped) return this.enter('idle');
-    c.tellStopped = false; this.showNotice(WORDS.notice.shortcutStopped, ['restart_keys']);
+    c.tellStopped = false; this.showNotice(c.noAccess ? WORDS.notice.noAccess : WORDS.notice.shortcutStopped, ['restart_keys']);
   }
 
   // ----- starting -----
@@ -341,6 +343,7 @@ class Machine {
   hotkey(welcomeFront: boolean): void {
     const { c } = this;
     if (c.begin?.why === 'new') return; // the start is on its way
+    if (c.noAccess && !welcomeFront && this.hasConsent()) return this.showNotice(WORDS.notice.noAccess, ['restart_keys']); // it could record, but never type
     if (!welcomeFront && c.helper === 'up') { this.stop('notice'); return this.ask('new'); } // no idle may follow the begin
     if (!this.hasConsent()) return this.needConsent();
     this.newRun({ source: { kind: 'camera' }, practice: welcomeFront }); // practice box, or no helper: no target
@@ -404,11 +407,11 @@ class Machine {
     this.prepare();
   }
   again(): void {
-    const { c } = this, run = c.run, { source, practice } = c; // the same source: a sample never turns the camera on
+    const { c } = this, run = c.run, { source, practice, target } = c; // the same source: a sample never turns the camera on. The same window: not the one he looked at last
     if (source.kind === 'camera' && !this.hasConsent()) { this.needConsent(); return this.add({ do: 'review:close', run }); }
-    this.newRun({ source, practice });
+    this.newRun({ source, practice, target });
     this.helper('idle');
-    if (c.helper === 'up') { if (practice) this.listen(); else this.ask('run'); }
+    if (c.helper === 'up') { if (practice) this.listen(); else this.ask(c.target ? 'rejoin' : 'run'); }
     this.add({ do: 'review:close', run });
     this.prepare();
   }
@@ -690,7 +693,7 @@ class Machine {
   }
   ready(): void {
     const { c } = this;
-    c.helper = 'up'; c.noHook = false; c.tellStopped = false; c.lastId = 0; c.retargets = 0; c.listenAt = null;
+    c.helper = 'up'; c.noHook = false; c.noAccess = false; c.tellStopped = false; c.lastId = 0; c.retargets = 0; c.listenAt = null;
     this.add({ do: 'helper', cmd: 'mode', trigger: c.settings.trigger });
     const capturing = c.state === 'preparing' || c.state === 'recording';
     if (c.rejoin && !c.practice && c.target && (capturing || c.state === 'translating')) this.ask('rejoin');
@@ -701,17 +704,17 @@ class Machine {
     if (c.state === 'translating' || c.state === 'typing' || c.state === 'review') this.helper('hold');
   }
   /** The helper runs and can type, but Windows gave it no shortcut. It repeats this every 30 s: tell it once. */
-  hookFailed(): void {
+  hookFailed(noAccess: boolean): void {
     const { c } = this;
     if (c.helper !== 'up') this.ready();
     if (c.noHook) return;
-    c.noHook = true;
+    c.noHook = true; c.noAccess = noAccess;
     c.tellStopped = true; this.newWords();
     if (c.state === 'idle') this.idle();
   }
   exited(gaveUp: boolean): void {
     const { c } = this;
-    c.helper = gaveUp ? 'stopped' : 'down'; c.lastId = 0; c.retargets = 0; c.listenAt = null;
+    c.helper = gaveUp ? 'stopped' : 'down'; c.noAccess = false; c.lastId = 0; c.retargets = 0; c.listenAt = null;
     c.tellStopped = gaveUp; this.newWords();
     const waits = c.begin?.why === 'new' && (c.state === 'idle' || c.state === 'notice');
     c.begin = waits && c.begin ? { ...c.begin, skip: 0 } : null; // a hotkey still starts, with no target if no new helper answers in its 2 s
@@ -731,7 +734,7 @@ class Machine {
   }
   restart(): void {
     const { c } = this;
-    c.helper = 'down'; c.noHook = false; c.tellStopped = false; c.lastId = 0; c.retargets = 0; c.begin = null; c.listenAt = null;
+    c.helper = 'down'; c.noHook = false; c.noAccess = false; c.tellStopped = false; c.lastId = 0; c.retargets = 0; c.begin = null; c.listenAt = null;
     this.add({ do: 'helper', cmd: 'restart' });
     if (!c.practice) { c.helperId = null; c.targetLost = true; }
     if (!this.waits()) this.idle(); // a message that waits stays on screen

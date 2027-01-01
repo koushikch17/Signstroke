@@ -31,19 +31,3 @@ export function trayTemplate(o: { ctx: Ctx; samples: readonly SampleId[]; send(e
     { label: W.quit, click: () => { o.quit(); } },
   ];
 }
-
-/** A blue disc with a white rim and a white text cursor. The rim keeps it readable on a dark and on a light taskbar. BGRA, premultiplied. */
-export function iconPixels(size: number): Buffer {
-  const out = Buffer.alloc(size * size * 4), fine = 4, n = fine * fine;
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    let white = 0, blue = 0;
-    for (let i = 0; i < n; i++) {
-      const u = ((x + (i % fine + 0.5) / fine) / size) * 2 - 1, v = ((y + (Math.floor(i / fine) + 0.5) / fine) / size) * 2 - 1, r = Math.hypot(u, v), a = Math.abs(u), b = Math.abs(v);
-      if (r > 0.98) continue;
-      if (r > 0.82 || (a < 0.09 && b < 0.5) || (a < 0.3 && b > 0.42 && b < 0.56)) white++; else blue++;
-    }
-    const at = (y * size + x) * 4, mix = (c: number): number => Math.round((white * 255 + blue * c) / n);
-    out[at] = mix(0xd8); out[at + 1] = mix(0x4e); out[at + 2] = mix(0x1d); out[at + 3] = Math.round(((white + blue) * 255) / n);
-  }
-  return out;
-}

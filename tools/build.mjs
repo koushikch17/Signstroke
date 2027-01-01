@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
 const req = createRequire(import.meta.url);
-const common = { bundle: true, logLevel: 'warning', sourcemap: 'linked', define: { 'process.env.NODE_ENV': '"production"', 'process.env.SIGNSTROKE_MAC': JSON.stringify(process.platform === 'darwin' || process.env.SIGNSTROKE_MAC === 'yes' ? 'yes' : 'no') } };
+const common = { bundle: true, logLevel: 'warning', sourcemap: 'linked', define: { 'process.env.NODE_ENV': '"production"', BUILT_FOR_MAC: String(process.platform === 'darwin' || process.env.SIGNSTROKE_MAC === 'yes') } };
 const node = { ...common, platform: 'node', format: 'cjs', target: 'node24', external: ['electron'], outExtension: { '.js': '.cjs' } };
 const web = { ...common, platform: 'browser', target: 'chrome156', external: ['/fonts/*'] };
 

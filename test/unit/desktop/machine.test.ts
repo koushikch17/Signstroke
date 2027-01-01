@@ -88,7 +88,7 @@ const ROWS: [string, () => void][] = [
   }],
   ['idle, notice | sample chosen, tray', () => { const a = at.idle({ settings: { consentAt: null } }).send({ type: 'sample', sample: 'serious', from: 'tray', welcomeFront: false }).is('preparing').has('helper begin', 'capture:start'); assert.equal(a.ctx.label, WORDS.labels.sample); a.start({ app: 'notepad' }).is('preparing'); assert.equal(a.ctx.target?.app, 'notepad'); a.live().is('recording', WORDS.pill.skip('win')); }],
   ['idle, notice | sample chosen, welcome', () => { const a = at.idle().send({ type: 'sample', sample: 'ordinary', from: 'welcome', welcomeFront: true }).is('preparing').not('helper begin'); assert.equal(a.ctx.practice, true); }],
-  ['preparing | camera live', () => { at.preparing().live().is('recording', "Sign now. Press Windows once when you're done."); at.preparing({ settings: { trigger: 'space' } }).live().is('recording', "Sign now. Press Space once when you're done."); }],
+  ['preparing | camera live', () => { at.preparing().live().is('recording', `Sign now. Press ${process.env.SIGNSTROKE_MAC === 'yes' ? 'fn' : 'Windows'} once when you're done.`); at.preparing({ settings: { trigger: 'space' } }).live().is('recording', "Sign now. Press Space once when you're done."); }],
   ['preparing | tap, Esc, hotkey, Cancel', () => { for (const e of [{ type: 'helper:stop' }, { type: 'helper:cancel' }, { type: 'hotkey', welcomeFront: false }, { type: 'cancel' }, { type: 'action', action: 'cancel', welcomeFront: false }] as Loose[]) at.preparing().send(e).is('notice', N.cancelledRecording, []).has('capture:cancel', 'helper idle'); at.preparing().start().is('notice', N.cancelledRecording); }],
   ['preparing | camera error', () => { for (const code of ['no_camera', 'camera_blocked', 'camera_in_use', 'camera_dark'] as const) { const a = at.preparing(); a.send({ type: 'capture:failed', run: a.ctx.run, code }).is('notice', WORDS.captureErrors[code], code === 'camera_blocked' ? ['open_camera_settings'] : []).has('capture:cancel'); } }],
   ['preparing | 10 s without a picture', () => { const a = at.preparing(); assert.equal(a.ms('live'), 10_000); a.fire('live').is('notice', WORDS.captureErrors.camera_dark).has('capture:cancel'); }],
@@ -189,6 +189,10 @@ const ROWS: [string, () => void][] = [
     const a = at.idle().exit().send({ type: 'helper:ready' }).exit(true).is('notice', N.shortcutStopped, ['restart_keys']); a.send({ type: 'hotkey', welcomeFront: false }).is('preparing').has('capture:start');
     at.recording().exit(true).is('recording'); at.moved().exit(true).is('notice', N.moved).press('copy').is('notice', N.copied);
     const h = new App({ up: false }).send({ type: 'helper:error', why: 'hook' }).is('notice', N.shortcutStopped); h.fire('notice').is('idle').send({ type: 'helper:error', why: 'hook' }).is('idle'); // told once
+    // A Mac without its permissions: say what to allow, and never record for another app
+    const m = new App({ up: false }).send({ type: 'helper:error', why: 'access' }).is('notice', N.noAccess, ['restart_keys']).fire('notice').is('idle'); m.send({ type: 'hotkey', welcomeFront: false }).is('notice', N.noAccess, ['restart_keys']).not('capture:start').not('helper begin');
+    m.send({ type: 'hotkey', welcomeFront: true }).is('preparing').has('capture:start'); // the practice box needs none
+    new App({ up: false }).send({ type: 'helper:error', why: 'access' }).send({ type: 'helper:ready' }).send({ type: 'hotkey', welcomeFront: false }).has('helper begin'); // allowed meanwhile
   }],
   ['idle, notice | Restart pressed', () => { at.idle().exit(true).press('restart_keys').is('idle').has('helper restart'); at.idle().send({ type: 'tray', item: 'restart_keys', welcomeFront: false }).is('idle').has('helper restart'); }],
   ['any | quit', () => { for (const make of Object.values(at)) { const a = make().send({ type: 'quit' }).has('abort', 'capture:cancel', 'wipe', 'helper end'); assert.equal(a.ctx.ended, true); a.start(); assert.deepEqual(a.out, []); } }],
@@ -209,6 +213,10 @@ test('after a restart the helper id is the new one, or 0', () => {
   at.offline().exit().send({ type: 'helper:ready' }).press('try_again').result().is('notice', N.moved).not('helper insert'); // an old id is never used
 });
 test('an old notice timer does not close a newer notice', () => { const a = at.sent(), old = a.out.find(e => e.do === 'timer' && e.name === 'notice'); assert.ok(old?.do === 'timer'); a.send({ type: 'tray', item: 'copy_last', welcomeFront: false }).send({ type: 'timer', name: 'notice', run: old.run, seq: old.seq }).is('notice', N.copied); });
+test('Sign again in another window: the English is offered, not typed there', () => {
+  const a = at.review(); a.send({ type: 'review:again', run: a.ctx.run }).start({ hwnd: '88', app: 'word' }).live().tap().done(); a.gate = 'type'; a.result().is('notice', N.moved).not('helper insert', 'helper return');
+  const b = at.review(); b.send({ type: 'review:again', run: b.ctx.run }).start().live().tap().done(); b.gate = 'type'; b.result().is('typing').has('helper insert');
+});
 test('Check last keeps a waiting message', () => { const a = at.sent().start().live().tap().done().fail('offline').send({ type: 'tray', item: 'check_last', welcomeFront: false }).is('review'); a.send({ type: 'review:discard', run: a.ctx.run }).is('notice', WORDS.serviceErrors.offline).press('try_again').is('translating').has('upload'); });
 test('with the real gate and cleaner: a low score opens the review, a good score types the cleaned text', () => {
   const a = at.uploading(), answer = (confidence: number) => step(a.ctx, { type: 'service:result', run: a.ctx.run, translation: { ...T, confidence }, now: 0 }); // no test parts passed in

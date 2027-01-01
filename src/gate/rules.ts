@@ -61,6 +61,10 @@ const r = (level: Level, category: Category, ...patterns: RegExp[]): Rule => ({ 
 // Match the TOPIC, not the polarity: "I can breathe" and "I can't breathe" both open the review,
 // because a lost headshake would turn one into the other.
 export const RULES: Rule[] = [
+  r("always", "emergency", /^\W*(?:please )?help(?: (?:please|us))?\W*$|\b(?:i|we|he|she|they) (?:really )?needs? help\b(?=\s*(?:[.!,?]|$))|\bcall for help\b|\b(?:i|he|she|we|they)(?:'m| am|'s| is|'re| are) (?:badly )?hurt\b|\bwill not wake up\b|\bfell (?:down|off|from) (?:the|a|my) (?:stairs|steps|roof|ladder|balcony)\b|\bchest (?:is|feels?) (?:very |really |so )?tight\b/i),
+  r("always", "self_harm", /\btook (?:all|the whole bottle|a lot of)\b[^.?!]{0,30}\b(?:tablets|bottle)\b/i),
+  r("always", "threat_abuse", /\bputs? (?:his|her|their) hands on me\b|\b(?:man|someone|somebody|stranger|intruder) (?:is )?(?:in|inside|outside) (?:my|our) (?:house|home|apartment|room|door|window)\b|\b(?:breaking|broke) in(?:to (?:my|our|the) (?:house|home|car|apartment))?(?=\s*(?:[.!,?]|$|now|right now))/i),
+  r("always", "important", /\bpassed away\b|\blost (?:the|my|our|her) baby\b|\b(?:mother|father|mom|dad|son|daughter|brother|sister|wife|husband|grandmother|grandfather|grandma|grandpa|friend|baby) (?:has |just )?died\b/i),
   r("always", "emergency", /\b(?:turning blue|(?:didn't|did not|hasn't|has not) (?:come|came) home|(?:baby|he|she) (?:has not|hasn't|is not|isn't|not) (?:moved|moving|waking|eating)|smell (?:something )?burning|can't (?:see|hear|leave|wake)|cannot (?:see|leave|wake))\b/i),
   r("always", "medical", /\btook too many\b|\bcapsules?\b|\b(?:spoons?|drops?|puffs?)\b[^.?!]{0,20}\b(?:every|per|daily|twice)\b|\boperation\b/i),
   r("always", "self_harm", /\bjump (?:off|from) (?:the|a) (?:bridge|roof|building|balcony|window)\b/i),

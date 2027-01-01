@@ -114,8 +114,10 @@ export const places: { at: Partial<Electron.Rectangle>; right: boolean }[] = [];
 /** What Windows would have shown beside the clock. */
 export const told: string[] = [];
 
+/** on: the app asks for the camera as on a Mac. waitMs: how long the person needs to answer macOS. */
+export const macCamera = { on: false, waitMs: 0, asked: 0 };
 const parts: Parts = {
-  spawn: keys.spawn, tray: false, askCamera: async () => true, tell: (_tray, title, text) => { told.push(`${title}. ${text}`); },
+  spawn: keys.spawn, tray: false, askCamera: async () => { await new Promise(r => setTimeout(r, macCamera.waitMs)); macCamera.asked++; return true; }, get mac() { return macCamera.on; }, tell: (_tray, title, text) => { told.push(`${title}. ${text}`); },
   focused: w => desk.welcomeFocus && w === running.window('welcome'),
   hotkey: press => { desk.press = press; return true; },
   copy: async text => { copied.push(text); },
@@ -146,15 +148,17 @@ const pageName = (w: BrowserWindow): string => /ui\/([\w-]+)\//.exec(w.webConten
 /**
  * Put into each page before main sends it anything, also after a reload.
  * pill: keeps every stream it is given, so we can see that its tracks really ended. camDelay holds the camera back. said: all words and buttons it showed.
- * review: what clip arrived with review:open, and one click on Type it or Close after 0.1 s, before anyone can have read it. That click must do nothing.
+ * review: what clip arrived with review:open, and two clicks on Type it or Close that must do nothing: one after 0.1 s, before anyone can have
+ * read it (early), and one made at the start that a busy page gets late (held). openedAt: when it was first on the screen.
  */
 const INSIDE: Record<string, string> = {
   pill: `window.cams = []; window.camDelay = 0; window.said = []; { const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
     navigator.mediaDevices.getUserMedia = async c => { const wait = camDelay; if (wait) await new Promise(r => setTimeout(r, wait)); const s = await real(c); cams.push(s); return s; };
     new MutationObserver(() => { const now = [...document.querySelectorAll('.pill:not([hidden]) :is(p.text, button)')].filter(e => !e.closest('[hidden]')).map(e => e.textContent).join(' | '); if (said.at(-1) !== now) said.push(now); }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true }); } void 0`,
-  review: `window.signstroke.on('review:open', d => { window.openedAt = performance.now(); const b = d.clip?.bytes;
+  review: `window.signstroke.on('review:open', d => { const b = d.clip?.bytes, click = () => new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1 }), press = e => { document.getElementById('root').shadowRoot.querySelector('button.wide')?.dispatchEvent(e); }, first = click();
     window.gotClip = b ? { bytes: b.byteLength, mp4: String.fromCharCode(...b.slice(4, 8)) === 'ftyp', kind: d.clip.source.kind, sent: d.sent } : null;
-    setTimeout(() => { if (performance.now() - openedAt > 500) return; window.early = true; document.getElementById('root').shadowRoot.querySelector('button.wide').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1 })); }, 100); }); void 0`,
+    requestAnimationFrame(() => requestAnimationFrame(() => { window.openedAt = performance.now(); setTimeout(() => { press(first); window.held = true; }, 620); }));
+    setTimeout(() => { if (performance.now() - window.openedAt > 500) return; window.early = true; press(click()); }, 100); }); void 0`,
 };
 
 export async function boot(o: { consent?: boolean; byPerson?: boolean } = {}): Promise<void> {
@@ -204,7 +208,7 @@ export async function pillSays(name: string, words: string, actions?: NoticeActi
   check(name, have.join() === want.join(), { words, buttons: have, ...(have.join() === want.join() ? {} : { want }) });
 }
 export async function pillClick(action: NoticeAction): Promise<void> {
-  const label = JSON.stringify(WORDS.actions[action]);
+  const label = JSON.stringify(WORDS.actions[action]); if (action !== 'cancel') await sleep(620); // a new button ignores clicks at first
   if (!await js<boolean>('pill', `(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent === ${label} && !b.closest('[hidden]')); b?.click(); return Boolean(b); })()`)) throw new Error(`the pill has no button ${label}`);
 }
 export const reviewJs = <T>(code: string): Promise<T> => js<T>('review', `(root => { ${code} })(document.getElementById('root').shadowRoot)`);
@@ -220,7 +224,7 @@ export function approve(text: string): void { approved.push({ run: running.ctx()
 /** A mouse click (detail 1): the page ignores keyboard clicks in its first 600 ms. times: more clicks in one go. */
 export async function reviewClick(label: string, times = 1): Promise<void> {
   if (label === WORDS.review.type) approve(await reviewEnglish());
-  await js('review', `new Promise(r => setTimeout(r, Math.max(0, 650 - (performance.now() - openedAt))))`); // a person has to look first. Earlier clicks are blocked, see INSIDE
+  await js('review', `(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); while (!window.openedAt) await wait(10); await wait(Math.max(0, 650 - (performance.now() - openedAt))); })()`); // a person has to look first. Earlier clicks are blocked, see INSIDE
   const found = await reviewJs<boolean>(`const b = [...root.querySelectorAll('button')].find(b => b.textContent === ${JSON.stringify(label)} && !b.closest('[hidden]') && !b.disabled);
     for (let i = 0; i < ${times}; i++) b?.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1 })); return Boolean(b)`);
   if (!found) throw new Error(`the review has no button "${label}" to press`);

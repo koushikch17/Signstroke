@@ -19,7 +19,8 @@ import { pageUrl, registerScheme, servePages } from './pages.ts';
 import { loadManifest, loadReply } from './samples.ts';
 import { createService } from './service.ts';
 import { createSettingsFile, createTokenStore, parseSettings, type Safe } from './store.ts';
-import { iconPixels, trayTemplate, type TrayEvent } from './tray.ts';
+import { TRAY_PNG } from './icon.ts';
+import { trayTemplate, type TrayEvent } from './tray.ts';
 import { create, createPill, createReview, createWelcome, load, pageOf, windowOf, type Show } from './windows.ts';
 
 const MAC = process.platform === 'darwin';
@@ -38,6 +39,7 @@ export interface Parts {
   tray: boolean;
   /** macOS asks its own question about the camera, once. Not used on Windows. */
   askCamera(): Promise<boolean>;
+  mac: boolean;
   /** A small message from Windows beside the clock. A Mac has none. */
   tell(tray: Tray | null, title: string, text: string): void;
 }
@@ -49,7 +51,7 @@ export const realParts: Parts = {
   copy: async text => { await clipboard.writeText(text); },
   openExternal: url => shell.openExternal(url),
   tray: true,
-  askCamera: () => systemPreferences.askForMediaAccess('camera'),
+  askCamera: () => systemPreferences.askForMediaAccess('camera'), mac: MAC,
   tell: (tray, title, content) => { if (!MAC) tray?.displayBalloon({ title, content, iconType: 'info', noSound: true }); },
 };
 export interface AppOptions { argv: readonly string[]; parts: Parts; /** Another folder for settings and token. */ userData?: string }
@@ -134,7 +136,11 @@ export async function runApp({ argv, parts, userData }: AppOptions): Promise<Run
       agreedNow = false; parts.tell(tray, WORDS.welcome.stillRunning, WORDS.welcome.stillRunningHow(ctx().settings.trigger));
     },
   });
+  /** macOS asks once, right after the consent, or at the first recording. Afterwards the answer comes at once. */
+  let question: Promise<boolean> | null = null;
+  const askCamera = (): Promise<boolean> => question ??= parts.askCamera().catch(() => false).finally(() => { question = null; });
   effects = createEffects({
+    cameraQuestion: () => (parts.mac && ctx().source.kind === 'camera' ? askCamera() : null),
     helper, service, pill, review, dispatch, mac: MAC,
     later: (f, ms) => { setTimeout(f, ms); },
     welcome: { open: () => { welcome.open(); }, practice: text => welcome.practice(text) },
@@ -142,7 +148,7 @@ export async function runApp({ argv, parts, userData }: AppOptions): Promise<Run
     cameraSettings: () => { parts.openExternal(CAMERA_SETTINGS).catch((e: unknown) => { log('settings did not open', e); }); },
     save: s => {
       if (app.isPackaged && s.startAtLogin !== atLogin) app.setLoginItemSettings(loginItem(s.startAtLogin));
-      if (s.consentAt !== null && !hadConsent) agreedNow = true;
+      if (s.consentAt !== null && !hadConsent) { agreedNow = true; if (parts.mac) void askCamera(); }
       hadConsent = s.consentAt !== null; atLogin = s.startAtLogin; file.save(s);
     },
     reply: id => loadReply(samplesDir, samples.find(s => s.id === id)),
@@ -190,7 +196,7 @@ export async function runApp({ argv, parts, userData }: AppOptions): Promise<Run
     session.defaultSession.setPermissionRequestHandler((page, permission, answer, d) => {
       const types = 'mediaTypes' in d ? d.mediaTypes ?? [] : [];
       const ours = permission === 'media' && types.length > 0 && types.every(t => t === 'video') && pillPage(page, d);
-      if (ours && MAC) parts.askCamera().then(answer, () => { answer(false); }); else answer(ours); // macOS asks its own question, once
+      if (ours && parts.mac) askCamera().then(answer, () => { answer(false); }); else answer(ours); // macOS asks its own question, once
     });
     session.defaultSession.setPermissionCheckHandler((page, permission, _origin, d) => permission === 'media' && d.mediaType === 'video' && pillPage(page, d));
     session.defaultSession.setDevicePermissionHandler(() => false);
@@ -223,8 +229,8 @@ export async function runApp({ argv, parts, userData }: AppOptions): Promise<Run
     if (key !== shownMenu) { shownMenu = key; tray.setContextMenu(Menu.buildFromTemplate(items)); } // only when it changed: a new menu closes an open one
   }
   if (parts.tray) {
-    const icon = nativeImage.createFromBitmap(iconPixels(16), { width: 16, height: 16 });
-    icon.addRepresentation({ scaleFactor: 2, width: 32, height: 32, buffer: iconPixels(32) });
+    const icon = nativeImage.createEmpty();
+    for (const { scaleFactor, png } of TRAY_PNG) icon.addRepresentation({ scaleFactor, dataURL: `data:image/png;base64,${png}` });
     tray = new Tray(icon); tray.setToolTip(WORDS.appName);
     tray.on('click', () => { tray?.popUpContextMenu(); });
     showTray();

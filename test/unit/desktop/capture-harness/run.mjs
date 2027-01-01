@@ -26,10 +26,10 @@ execFileSync(process.execPath, ['tools/build.mjs'], { stdio: ['ignore', 'ignore'
 const temp = await mkdtemp(join(tmpdir(), 'signstroke-capture-')), base = join(temp, 'base');
 for (const d of ['ui', 'preload']) await cp(join('dist', d), join(base, d), { recursive: true });
 await writeFile(join(base, 'ui/samples/manifest.json'), '[]'); // the samples part brings its own; the shipped ones have their own part in shell-harness
-await build({ bundle: true, logLevel: 'warning', platform: 'node', format: 'cjs', target: 'node24', external: ['electron'], entryPoints: [join(here, 'main.ts')], outfile: join(base, 'harness/main.cjs') });
+await build({ bundle: true, logLevel: 'warning', platform: 'node', format: 'cjs', target: 'node24', external: ['electron'], entryPoints: [join(here, 'main.ts')], outfile: join(base, 'harness/main.cjs'), define: { BUILT_FOR_MAC: String(process.platform === 'darwin') } });
 for (const name of ['hands', 'timed']) {
   const file = join(here, name === 'hands' ? 'fake-hands.ts' : 'timed-hands.ts'), outdir = join(base, `ui/pill-${name}`);
-  await build({ bundle: true, logLevel: 'warning', platform: 'browser', external: ['/fonts/*'], format: 'esm', target: 'chrome156', entryPoints: ['src/ui/pill/index.ts'], outdir, plugins: [{
+  await build({ bundle: true, logLevel: 'warning', platform: 'browser', external: ['/fonts/*'], format: 'esm', target: 'chrome156', entryPoints: ['src/ui/pill/index.ts'], outdir, define: { BUILT_FOR_MAC: String(process.platform === 'darwin') }, plugins: [{
     name: 'other-hands', setup(b) { b.onResolve({ filter: /\/hands\/index\.ts$/ }, a => (resolve(a.importer) === resolve(file) ? undefined : { path: file })); },
   }] });
   await cp('src/ui/pill/index.html', join(outdir, 'index.html'));

@@ -196,18 +196,22 @@ function mount(root: HTMLElement, props: ReviewProps): () => void {
     copied = false; update();
   });
 
-  // Keys. The clock for the first 600 ms starts when this window has the keyboard.
-  const opened = performance.now();
-  let focused = opened;
+  // Keys and clicks. The clock for the first 600 ms starts when the page is on the screen, for keys also not before this window
+  // has the keyboard. Until then all are blocked. An event counts from when it was made: a busy page gets it late.
+  let seen = Infinity, focused = 0;
+  requestAnimationFrame(() => requestAnimationFrame(() => { seen = performance.now(); })); // the second one: the first picture is out
   if (!document.hasFocus()) window.addEventListener('focus', () => { focused = performance.now(); }, { once: true, signal });
+  let down: HTMLButtonElement | null = null; // the button that Enter is held on
   document.addEventListener('keydown', e => {
     const outside = document.activeElement;
     if (outside && outside !== document.body && outside !== root) return;
     const at = shadow.activeElement;
     const action = route({
       key: e.key, repeat: e.repeat, composing: e.isComposing || e.keyCode === 229, modified: e.ctrlKey || e.altKey || e.metaKey || e.shiftKey,
-      age: performance.now() - focused, focus: at === editor ? 'editor' : at instanceof HTMLButtonElement ? 'button' : 'other', editing, busy,
+      age: e.timeStamp - Math.max(seen, focused), focus: at === editor ? 'editor' : at instanceof HTMLButtonElement ? 'button' : 'other', editing, busy,
     });
+    // Enter presses when it comes up, as Space does. Every button here can bring another app forward, and the repeats of a held Enter would send his chat.
+    if (action === 'none' && e.key === 'Enter' && at instanceof HTMLButtonElement) { e.preventDefault(); down = at; return; }
     if (action === 'none') return;
     e.preventDefault(); e.stopPropagation();
     if (action === 'discard') { pause(); props.onDiscard(); }
@@ -216,9 +220,13 @@ function mount(root: HTMLElement, props: ReviewProps): () => void {
     else if (action === 'previous') go(-1);
     else if (action === 'next') go(1);
   }, { capture: true, signal });
+  document.addEventListener('keyup', e => {
+    if (e.key !== 'Enter') return;
+    const b = down; down = null; if (b && b === shadow.activeElement) b.click();
+  }, { capture: true, signal });
+  window.addEventListener('blur', () => { down = null; }, { signal });
   shadow.addEventListener('click', e => {
-    const now = performance.now();
-    if (earlyClick((e as MouseEvent).detail, now - opened, now - focused)) { e.preventDefault(); e.stopPropagation(); }
+    if (earlyClick(e.timeStamp - seen, e.timeStamp - focused)) { e.preventDefault(); e.stopPropagation(); }
   }, { capture: true, signal });
 
   const sizes = new ResizeObserver(() => fitCaption());
