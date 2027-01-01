@@ -99,6 +99,12 @@ To check the file first, run this in PowerShell in your download folder. The res
 Get-FileHash .\Signstroke-Setup-*.exe
 ```
 
+### Mac preview
+
+There is also a preview for Macs with Apple silicon: `Signstroke-0.1.3-mac-arm64.zip` on the [release page](https://github.com/koushikch17/Signstroke/releases/latest). Double-press **fn** to start, or press **Control+Option+S**.
+
+It passes our automated tests on macOS 15 and 26, but nobody has used it by hand on a Mac yet. The real fn key, a real camera, the permission questions and a translation from a Mac are all untried. It is not signed, so macOS will warn you. Please judge the Windows app. The steps are in the [Mac guide](docs/MAC.md), and its code is on the branch [mac](https://github.com/koushikch17/Signstroke/tree/mac).
+
 ## How it works
 
 ```mermaid
@@ -202,7 +208,7 @@ More in [docs/PRIVACY.md](docs/PRIVACY.md).
 - **No Deaf signer has tested it**, and the maker does not know ASL.
 - **It is not live.** One message at a time, up to 25 seconds, then a wait of about 8 to 30 seconds. Most of that is the translation.
 - **The review shows hands, not your face.** Face and expression are part of ASL, so check questions and "not" with care.
-- **Windows only**, and we have not tested the editors of Gmail, Google Docs or Slack.
+- **Windows is the finished version**, the Mac one is an untried preview, and we have not tested the editors of Gmail, Google Docs or Slack.
 
 **Not for emergencies or for talking with police.** Signstroke never contacts anyone.
 
@@ -240,7 +246,7 @@ These are plans, not promises.
 
 1. **First:** a paid Deaf co-lead, then a paid test round with Deaf signers. We go on only if no high-risk message in the test set is typed without a review.
 2. **Then:** written terms from Sign-Speak, a legal look at consent for video, and a signed installer.
-3. **Later:** a shorter wait, a small beta, the Microsoft Store and the Mac.
+3. **Later:** a shorter wait, a small beta and the Microsoft Store.
 
 ## Who made it
 

@@ -33,7 +33,7 @@ Everything we tested, what was a stand-in, and what still goes wrong. The short 
 - Before 0.1.3, **Sign again** typed in the window you had looked at last, not in the one you started in. A click meant for another window could press a button in the review, and a held Enter could go on in the chat behind it. Version 0.1.3 corrects these, with tests.
 
 **The product**
-- Windows only, and the installer is not signed. It was installed from the installer on one PC, ours.
+- Windows is the finished version. The [Mac preview](MAC.md) passes our automated tests on macOS 15 and 26, with made-up keys, camera and translation, and no person has tried it on a Mac. The Windows installer is not signed. It was installed from the installer on one PC, ours.
 - One person, the maker, has used the installed app with their own webcam once: the English was typed in Notepad after about 29 seconds. That was shortly before the last changes to the bar, the welcome screen and the look of the review. That recording ran into the 25-second limit and was typed without a review, which it should not have been. Version 0.1.1 corrects this. No Deaf signer has tested it. All other tests used computer-made clips and stand-ins.
 - One message at a time, up to 25 seconds. It is not live captioning.
 
