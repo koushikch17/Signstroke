@@ -16,6 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-26, macos-15] # both Apple silicon
+        again: [1, 2]            # twice each: a fault that comes only sometimes shows more often
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
@@ -93,7 +94,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && steps.nokey.outcome == 'success' }}
         with:
-          name: signstroke-mac-${{ matrix.os }}
+          name: signstroke-mac-${{ matrix.os }}-${{ matrix.again }}
           path: release/upload/
           if-no-files-found: error
           retention-days: 14
@@ -123,7 +124,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
-          name: pictures-${{ matrix.os }}
+          name: pictures-${{ matrix.os }}-${{ matrix.again }}
           path: release/shots/
           if-no-files-found: ignore
           retention-days: 3

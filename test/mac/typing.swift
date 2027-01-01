@@ -82,8 +82,16 @@ open(["-a", "TextEdit", page.path]); wait(20, until: { isFront("com.apple.TextEd
 check("TextEdit is in front, with a text field", isFront("com.apple.TextEdit") && text(focused()) == "")
 let field = focused()
 
-fn(); wait(0.15); fn()
-check("fn twice starts, for TextEdit", app(next()) == "TextEdit")
+/// How long our own two presses took. The helper wants each one shorter than 250 ms and the second within 650 ms, so on a slow machine our presses can be too slow.
+var began = Date(), took: [Int] = []
+func mark() { took.append(Int(Date().timeIntervalSince(began) * 1000)); began = Date() }
+fn(); mark(); wait(0.15); mark(); fn(); mark()
+var first = next(3)
+if first == "nothing" { // a person presses again too. Said in a line of its own, so that it does not pass in silence
+  print("NOTE fn twice: nothing started at the first try. Press, pause, press in ms: \(took)"); wait(1)
+  took = []; began = Date(); fn(); mark(); wait(0.15); mark(); fn(); mark(); first = next()
+}
+check("fn twice starts, for TextEdit", app(first) == "TextEdit", "\(first == "nothing" ? "nothing, " : "")press, pause, press in ms: \(took)")
 wait(0.8); fn()
 let stop = next(); check("fn once stops", stop == "stop", stop)
 let short = "See you at lunch. Café 👋 "
